@@ -15,6 +15,9 @@ namespace CampusFleet
     struct FGraph
     {
         TArray<FNode> Nodes;TArray<FEdge> Edges;Mission::FPlanner Clearance;
+        TArray<FVector2D> Portals;
+        static constexpr double PortalApproachM=3.9;
+        bool AllowsPortalLeg(FVector2D Start,FVector2D Goal) const;
         Mission::FPlan Plan(FVector2D Start,FVector2D Goal) const;
     };
     struct FClaim {FString Owner;TArray<FBox2D> Corridors;double Heartbeat=0;bool Quarantined=false;};
@@ -29,6 +32,7 @@ namespace CampusFleet
         // Atomic whole-job route reservation avoids hold-and-wait deadlocks.
         // Never expire a stopped/unknown vehicle's occupied route into free space.
         bool Acquire(const FString& Owner,const TArray<FVector2D>& Route,double Now);
+        void RetainStoppedFootprint(const FString& Owner);
         void Heartbeat(const FString& Owner,double Now);void Audit(double Now);
         void Release(const FString& Owner,bool ConfirmedClear);
     };

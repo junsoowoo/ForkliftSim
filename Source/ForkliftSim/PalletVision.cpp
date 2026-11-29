@@ -41,36 +41,65 @@ bool PalletPerception::FSpec::Load(FString& Error)
     for(auto Field:Fields)if(!J->TryGetNumberField(Field.K,*Field.V)||!FMath::IsFinite(*Field.V)){Error=TEXT("Invalid pallet perception field");return false;}
     if(Spacing<.3||Spacing>.8||OpeningWidth<.2||OpeningWidth>=Spacing||OpeningHeight<.07||OpeningHeight>.2||SupportHalfWidth<Spacing*.8||Width<.8||Width>1.4||FrameStaleS<.2||FrameStaleS>1||TrackMaxS<.5||TrackMaxS>20||TrackMaxDistanceM<.2||TrackMaxDistanceM>1.8||MinConfidence<.6||MinConfidence>.95||FullDepthM<.9||FullDepthM>1.15||DwellS<.1||DwellS>.5){Error=TEXT("Pallet perception specification outside supported bounds");return false;}return true;
 }
-PalletPerception::FDetection PalletPerception::Detect(const DepthCamera::FFrame& Frame,const FSpec& Spec)
+PalletPerception::FDetection PalletPerception::Detect(const DepthCamera::FFrame& Frame,const FSpec& Spec,const FSearchHint* Hint)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Forklift_PalletDetect);
     FDetection Best;Best.Sequence=Frame.Sequence;Best.CaptureS=Frame.CaptureS;Best.DeliveryS=Frame.DeliveryS;
     if(Frame.Spec.Width<32||Frame.Spec.Height<24||Frame.DepthM.Num()!=Frame.Spec.Width*Frame.Spec.Height||Frame.Validity.Num()!=Frame.DepthM.Num())return Best;
-    FDepthEvidenceImage Image(Frame,Spec);TArray<FVector> Cloud;
-    for(int Y=2;Y<Frame.Spec.Height-2;Y+=3)for(int X=2;X<Frame.Spec.Width-2;X+=3){const int K=Y*Frame.Spec.Width+X;if(Frame.Validity[K]==uint8(DepthCamera::EValidity::Valid)&&FMath::IsFinite(Frame.DepthM[K])&&Frame.DepthM[K]>.1){const auto P=Image.Point(X,Y,Frame.DepthM[K]);if(P.Z>-.45&&P.Z<.45)Cloud.Add(P);}}
-    TArray<FVisionPlane> Planes;
-    for(int A=-20;A<=20;A+=5)
+    FDepthEvidenceImage Image(Frame,Spec);
+    TArray<FVisionPlane> Selected;
+    if(Hint)
     {
-        const double Yaw=FMath::DegreesToRadians(double(A)),C=FMath::Cos(Yaw),S=FMath::Sin(Yaw);int Histogram[180]={};
-        for(auto P:Cloud){const int K=FMath::RoundToInt((C*P.X+S*P.Y)/.02);if(K>15&&K<180)++Histogram[K];}
-        for(int K=16;K<179;++K)if(Histogram[K]>=15&&Histogram[K]>=Histogram[K-1]&&Histogram[K]>=Histogram[K+1])Planes.Add({K*.02,Yaw,Histogram[K]});
+        TRACE_CPUPROFILER_EVENT_SCOPE(Forklift_PalletTrackedCandidates);
+        if(Hint->Opening.ContainsNaN()||!FMath::IsFinite(Hint->Yaw)||FMath::Abs(Hint->Yaw)>.4)return Best;
+        const int Heading=FMath::RoundToInt(FMath::RadiansToDegrees(Hint->Yaw)/5.);
+        for(int Offset:{0,-1,1})
+        {
+            const int Degrees=(Heading+Offset)*5;
+            if(FMath::Abs(Degrees)>20)continue;
+            const double Yaw=FMath::DegreesToRadians(double(Degrees));
+            const double D=Hint->Opening.X*FMath::Cos(Yaw)+Hint->Opening.Y*FMath::Sin(Yaw);
+            for(int Delta:{0,-1,1,-2,2,-3,3})
+            {
+                const int Layer=FMath::RoundToInt(D/.02)+Delta;
+                if(Layer>=16&&Layer<187)Selected.Add({Layer*.02,Yaw,0});
+            }
+        }
     }
-    Planes.Sort([](const FVisionPlane& A,const FVisionPlane& B){return A.Votes>B.Votes;});TArray<FVisionPlane> Selected;
-    // Cargo can protrude several centimetres in front of the pallet. Keep
-    // those distinct hypotheses rather than merging away the pallet face.
-    for(auto P:Planes){bool Duplicate=false;for(auto Q:Selected)Duplicate|=FMath::Abs(P.D-Q.D)<.025&&FMath::Abs(P.Yaw-Q.Yaw)<.13;if(!Duplicate)Selected.Add(P);if(Selected.Num()>=5)break;}
-    const auto Seeds=Selected;Selected.Empty();
-    // A weak pallet face need not be a local histogram maximum when the cargo
-    // face dominates. Inspect the nearby depth layers without declaring them
-    // occupied; every candidate still needs all measured structural evidence.
-    TArray<double> Shifts={0};for(double D=.02;D<=FMath::Clamp(Spec.LayerSearchM,.04,.16)+1e-6;D+=.02){Shifts.Add(-D);Shifts.Add(D);}
-    for(auto Seed:Seeds)for(double Shift:Shifts){auto P=Seed;P.D+=Shift;if(P.D>.3)Selected.Add(P);}
+    else
+    {
+        TArray<FVector> Cloud;
+        for(int Y=2;Y<Frame.Spec.Height-2;Y+=3)for(int X=2;X<Frame.Spec.Width-2;X+=3){const int K=Y*Frame.Spec.Width+X;if(Frame.Validity[K]==uint8(DepthCamera::EValidity::Valid)&&FMath::IsFinite(Frame.DepthM[K])&&Frame.DepthM[K]>.1){const auto P=Image.Point(X,Y,Frame.DepthM[K]);if(P.Z>-.45&&P.Z<.45)Cloud.Add(P);}}
+        TArray<FVisionPlane> Planes;
+        for(int A=-20;A<=20;A+=5)
+        {
+            const double Yaw=FMath::DegreesToRadians(double(A)),C=FMath::Cos(Yaw),S=FMath::Sin(Yaw);int Histogram[180]={};
+            for(auto P:Cloud){const int K=FMath::RoundToInt((C*P.X+S*P.Y)/.02);if(K>15&&K<180)++Histogram[K];}
+            for(int K=16;K<179;++K)if(Histogram[K]>=15&&Histogram[K]>=Histogram[K-1]&&Histogram[K]>=Histogram[K+1])Planes.Add({K*.02,Yaw,Histogram[K]});
+        }
+        Planes.Sort([](const FVisionPlane& A,const FVisionPlane& B){return A.Votes>B.Votes;});
+        // Cargo can protrude in front of the pallet and dominate the histogram.
+        // Keep distinct hypotheses and test nearby layers against image evidence.
+        for(auto P:Planes){bool Duplicate=false;for(auto Q:Selected)Duplicate|=FMath::Abs(P.D-Q.D)<.025&&FMath::Abs(P.Yaw-Q.Yaw)<.13;if(!Duplicate)Selected.Add(P);if(Selected.Num()>=5)break;}
+        const auto Seeds=Selected;Selected.Empty();
+        TArray<double> Shifts={0};for(double D=.02;D<=FMath::Clamp(Spec.LayerSearchM,.04,.16)+1e-6;D+=.02){Shifts.Add(-D);Shifts.Add(D);}
+        for(auto Seed:Seeds)for(double Shift:Shifts){auto P=Seed;P.D+=Shift;if(P.D>.3)Selected.Add(P);}
+    }
     Best.PlaneCandidates=Selected.Num();
     for(auto Plane:Selected)
     {
         const FVector N(FMath::Cos(Plane.Yaw),FMath::Sin(Plane.Yaw),0),T(-N.Y,N.X,0);
-        for(double Z=-.34;Z<=.30;Z+=.015)for(double Y=-.70;Y<=.70;Y+=.025)
+        const double CenterY=Hint?FVector::DotProduct(T,Hint->Opening):0.;
+        const double CenterZ=Hint?Hint->Opening.Z:0.;
+        // Use the same hypothesis lattice in a bounded region; all evidence
+        // probes still read the original frame and both measured openings.
+        const int FirstY=Hint?FMath::Clamp(FMath::CeilToInt((CenterY-.08+.70)/.025),0,57):0;
+        const int LastY=Hint?FMath::Clamp(FMath::FloorToInt((CenterY+.08+.70)/.025),-1,55):55;
+        const int FirstZ=Hint?FMath::Clamp(FMath::CeilToInt((CenterZ-.045+.34)/.015),0,43):0;
+        const int LastZ=Hint?FMath::Clamp(FMath::FloorToInt((CenterZ+.045+.34)/.015),-1,42):42;
+        for(int IZ=FirstZ;IZ<=LastZ;++IZ)for(int IY=FirstY;IY<=LastY;++IY)
         {
+            const double Z=-.34+IZ*.015,Y=-.70+IY*.025;
             auto At=[&](double U,double V){return N*Plane.D+T*(Y+U)+FVector(0,0,Z+V);};
             int Faces=0;double Errors=0;FVector Observed[3];for(double U:{-Spec.SupportHalfWidth,0.,Spec.SupportHalfWidth}){double E=0;const FVector Pred=At(U,0);if(Image.Probe(Pred,&E)==EProbe::Face){const double OpticalX=Image.Rotation.UnrotateVector(Pred).X;Observed[Faces]=Pred*((OpticalX+E)/OpticalX);++Faces;Errors+=E*E;}}if(Faces<3)continue;
             ++Best.SupportPass;int Roof=0;for(double U:{-.36,-.18,0.,.18,.36})Roof+=Image.Probe(At(U,Spec.OpeningHeight*.5+.014))==EProbe::Face;if(Roof<4)continue;++Best.RoofPass;

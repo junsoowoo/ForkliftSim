@@ -22,11 +22,18 @@ namespace Handling
         SensorDrive::FPose Pose;FVector Velocity=FVector::ZeroVector;
         bool Measurements=false,Healthy=false,Camera=false,Geometry=false,Vision=false,Full=false,Aligned=false,Presence[4]={},HeelValid=false;
         bool Fault=false,Obstacle=false,Manual=false,Cancel=false;ERequest Request=ERequest::None;
+        bool TargetLocked=false,GuardHolding=false;
+        double VisualStamp=-1;
     };
     struct FModel
     {
         FSpec Spec;FString State=TEXT("idle"),Reason,FailedStage;bool Active=false,Faulted=false,Place=false,Receipt=false,FullSeen=false,TransferSeen=false;
         double StartS=0,StageS=0,StableS=0,Tier=0,HeightTarget=0,ReferenceLoad=0,VisionLostS=-1,AlignmentSince=-1,InsertionHeight=0;
+        double TrackGapSince=-1;
+        int TrackRecoveries=0;
+        double HeightRecheckSince=-1,HeightRecheckStartM=0;
+        int HeightRechecks=0;
+        bool MayHaveEntered=false;
         SensorDrive::FPose StartPose,WithdrawPose;FVector2D Velocity=FVector2D::ZeroVector;double YawRate=0;
         bool Brake=true,Permit=false;FInput Last;
         bool Working() const{return Active||Faulted;}
@@ -40,6 +47,8 @@ struct FHandlingRig
     bool SurveyFrame=false;SensorDrive::FPose Station;double SurveyCarryCenterM=0,SurveyUnloadOffsetM=.015;FVector2D SurveyBeamSides=FVector2D::ZeroVector;
     Handling::FModel Model;Handling::ERequest Request=Handling::ERequest::None;bool Cancel=false,GuardReleased=false;uint64 JobSequence=0;
     TUniquePtr<FArchive> Csv;FString CsvPath;double NextCsv=0,NextFlush=0,AckUntilS=-1;
+    double ValidationVisionDropUntil=-1;
+    double ValidationHeightOffsetUntil=-1;
     ~FHandlingRig();static TSharedPtr<FHandlingRig> Create(FString& Error);
     void Update(AStabilityLab& Lab,double Dt);void Apply(AStabilityLab& Lab);TSharedRef<FJsonObject> Telemetry() const;
 };

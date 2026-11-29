@@ -19,6 +19,8 @@ struct FPayloadSettings
     double PalletTopM=0;
     FString PalletMeshPath,CargoMeshPath;
     TArray<FVector> BoardCentersM,BoardSizesM;
+    TArray<int32> CampusDeckGrid;
+    bool CampusDeckProxy(FBox& Bounds,double& GridVolume) const;
     bool UseWarehouseGeometry(FString& Error);
     bool UseCampusGeometry(FString& Error);
     bool Load(FString& Error);

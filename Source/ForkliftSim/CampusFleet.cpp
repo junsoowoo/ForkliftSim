@@ -1,16 +1,32 @@
 #include "CampusFleet.h"
 FVector2D CampusFleet::DockingStopOffset(FVector2D Motion){return Motion*(.3+Motion.Size());}
+bool CampusFleet::FGraph::AllowsPortalLeg(FVector2D Start,FVector2D Goal) const
+{
+    if(Portals.IsEmpty())return true;
+    if(Start.X>Goal.X)Swap(Start,Goal);
+    const double Wall=Portals[0].X;
+    const double Left=Wall-PortalApproachM,Right=Wall+PortalApproachM;
+    if(Goal.X<=Left+1e-8||Start.X>=Right-1e-8)return true;
+    if(FMath::IsNearlyEqual(Start.X,Goal.X))return (Start-Goal).Size()<.001;
+    // Inside the throat each segment must follow one portal's centreline.
+    // Check both ends of its overlap with the band, including replans from within it.
+    const FVector2D Delta=Goal-Start;
+    const double EntryY=Start.Y+Delta.Y*(FMath::Max(Start.X,Left)-Start.X)/Delta.X;
+    const double ExitY=Start.Y+Delta.Y*(FMath::Min(Goal.X,Right)-Start.X)/Delta.X;
+    return Portals.ContainsByPredicate([&](FVector2D Portal)
+    {return FMath::Max(FMath::Abs(EntryY-Portal.Y),FMath::Abs(ExitY-Portal.Y))<=.15;});
+}
 Mission::FPlan CampusFleet::FGraph::Plan(FVector2D Start,FVector2D Goal) const
 {
     Mission::FPlan R;const int N=Nodes.Num();if(N<2||!Clearance.Free(Start)||!Clearance.Free(Goal)){R.Reason=TEXT("endpoint_footprint_blocked");return R;}
     TArray<FVector2D> P;for(const auto& V:Nodes)P.Add(V.P);P.Add(Start);P.Add(Goal);
     TArray<TArray<int>> Links;Links.SetNum(N+2);
-    auto Add=[&](int A,int B){if(Clearance.Clear(P[A],P[B])){Links[A].Add(B);Links[B].Add(A);}};
+    auto Add=[&](int A,int B){if(!AllowsPortalLeg(P[A],P[B])||!Clearance.Clear(P[A],P[B]))return false;Links[A].Add(B);Links[B].Add(A);return true;};
     for(const auto& E:Edges)if(E.A>=0&&E.A<N&&E.B>=0&&E.B<N&&E.Width>=2.0)Add(E.A,E.B);
     // Endpoint connectors must clear the full fixed-heading vehicle footprint.
     // Keep the nearest four visible authored nodes; do not cut across racks/walls.
-    for(int K=N;K<N+2;++K){TArray<int> Order;for(int I=0;I<N;++I)Order.Add(I);Order.Sort([&](int A,int B){return (P[A]-P[K]).SizeSquared()<(P[B]-P[K]).SizeSquared();});int Added=0;for(int I:Order)if(Clearance.Clear(P[I],P[K])){Add(I,K);if(++Added==4)break;}}
-    if(Clearance.Clear(Start,Goal))Add(N,N+1);
+    for(int K=N;K<N+2;++K){TArray<int> Order;for(int I=0;I<N;++I)Order.Add(I);Order.Sort([&](int A,int B){return (P[A]-P[K]).SizeSquared()<(P[B]-P[K]).SizeSquared();});int Added=0;for(int I:Order)if(Add(I,K)&&++Added==4)break;}
+    Add(N,N+1);
     TArray<double> D;D.Init(1e30,N+2);D[N]=0;TArray<int> Parent;Parent.Init(-1,N+2);TSet<int> Done;
     for(int Iter=0;Iter<N+2;++Iter){int At=-1;double Best=1e29;for(int I=0;I<N+2;++I)if(!Done.Contains(I)&&D[I]<Best){Best=D[I];At=I;}if(At<0)break;Done.Add(At);++R.Expanded;if(At==N+1)break;for(int Next:Links[At]){double Cost=D[At]+(P[Next]-P[At]).Size();if(Cost<D[Next]){D[Next]=Cost;Parent[Next]=At;}}}
     if(!Done.Contains(N+1)){R.Reason=TEXT("no_surveyed_route");return R;}
@@ -22,14 +38,31 @@ bool CampusFleet::FTraffic::Acquire(const FString& Owner,const TArray<FVector2D>
     Blocker.Empty();if(Owner.IsEmpty()||Route.Num()<2)return false;const auto Boxes=Corridors(Route,Sections);
     auto Deny=[&](const FString& Other){Blocker=Other;if(Other!=Owner)WaitingFor.Add(Owner,Other);return false;};
     for(auto& C:Claims)if(C.Owner==Owner&&C.Quarantined)return Deny(Owner);
-    if(Sections)for(const auto& P:Occupants)if(P.Owner!=Owner)for(const auto& B:Boxes)if(P.Bounds.Intersect(B))return Deny(P.Owner);
+    if(Sections)for(const auto& P:Occupants)if(P.Owner!=Owner)
+    {
+        if(P.Stamp<0)return Deny(P.Owner);
+        for(const auto& B:Boxes)if(P.Bounds.Intersect(B))return Deny(P.Owner);
+    }
     for(const auto& C:Claims)if(C.Owner!=Owner)for(const auto& A:C.Corridors)for(const auto& B:Boxes)if(A.Intersect(B))return Deny(C.Owner);
     WaitingFor.Remove(Owner);for(auto& C:Claims)if(C.Owner==Owner){C.Corridors=Boxes;C.Heartbeat=Now;return true;}Claims.Add({Owner,Boxes,Now,false});return true;
 }
 void CampusFleet::FTraffic::Observe(const FString& Owner,FVector2D Position,bool Fresh,double Now)
 {
  for(auto& P:Occupants)if(P.Owner==Owner){P.Fresh=Fresh;if(Fresh){P.Bounds=FBox2D(Position-FVector2D(2.3,2.3),Position+FVector2D(2.3,2.3));P.Stamp=Now;}return;}
- Occupants.Add({Owner,FBox2D(Position-FVector2D(2.3,2.3),Position+FVector2D(2.3,2.3)),Fresh,Now});
+ Occupants.Add({Owner,FBox2D(Position-FVector2D(2.3,2.3),Position+FVector2D(2.3,2.3)),Fresh,Fresh?Now:-1.});
+}
+void CampusFleet::FTraffic::RetainStoppedFootprint(const FString& Owner)
+{
+    if(!Sections)return;
+    const auto* Occupant=Occupants.FindByPredicate([&](const FOccupant& O){return O.Owner==Owner&&O.Fresh;});
+    if(!Occupant)return;
+    WaitingFor.Remove(Owner);
+    for(auto& Claim:Claims)if(Claim.Owner==Owner)
+    {
+        Claim.Corridors={Occupant->Bounds};
+        Claim.Quarantined=true;
+        return;
+    }
 }
 TSet<FString> CampusFleet::FTraffic::Deadlock() const
 {

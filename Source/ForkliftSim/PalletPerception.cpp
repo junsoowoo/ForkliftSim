@@ -44,17 +44,74 @@ void FPalletPerceptionRig::Update(AStabilityLab& Lab)
     const bool Enabled=Lab.bCameraViews&&Lab.CameraSensors;CameraEnabled=Enabled;
     if(Enabled&&Lab.CameraSensors->ReadFront(LastFrame,LastSequence))
     {
-        LastSequence=LastFrame.Sequence;PalletPerception::FDetection Attempt;Attempt.Sequence=LastFrame.Sequence;Attempt.CaptureS=LastFrame.CaptureS;Attempt.DeliveryS=LastFrame.DeliveryS;const bool Navigating=Lab.MissionControl&&Lab.MissionControl->Model.Navigating();if(!Loaded&&!Unilateral&&LocalVision&&((!Lab.bCampusVehicle&&!Navigating)||Now>=NextDetectionS)){const double Begin=FPlatformTime::Seconds();Attempt=PalletPerception::Detect(LastFrame,Spec);if(FParse::Param(FCommandLine::Get(),TEXT("MissionProfile")))UE_LOG(LogTemp,Display,TEXT("PALLET_DETECTION_TIME sim=%.6f ms=%.3f"),Now,(FPlatformTime::Seconds()-Begin)*1000);NextDetectionS=Now+(Lab.bCampusVehicle?(Handling&&Handling->Model.Active?.10:.5):1.);}
-        if(Locked&&HaveAnchor&&Attempt.Valid&&Lab.DriveSensors)
+        LastSequence=LastFrame.Sequence;
+        PalletPerception::FDetection Attempt;
+        Attempt.Sequence=LastFrame.Sequence;Attempt.CaptureS=LastFrame.CaptureS;Attempt.DeliveryS=LastFrame.DeliveryS;
+        const bool Navigating=Lab.MissionControl&&Lab.MissionControl->Model.Navigating();
+        const bool Searched=!Loaded&&!Unilateral&&LocalVision&&((!Lab.bCampusVehicle&&!Navigating)||Now>=NextDetectionS);
+        if(Searched)
         {
-            SensorDrive::FPose Capture;double H=Height;
-            if(!Lab.DriveSensors->Model.At(LastFrame.CaptureS,Capture)||!HeightAt(LastFrame.CaptureS,H))Attempt.Valid=false;
+            static const bool Reference=FParse::Param(FCommandLine::Get(),TEXT("CampusFullFrameDetection"));
+            static const bool Profile=FParse::Param(FCommandLine::Get(),TEXT("MissionProfile"));
+            const double Begin=Profile?FPlatformTime::Seconds():0.;
+            const FVector2D CameraOffset(Lab.Settings.ForkFaceXM()-.03+Spec.CameraOffsetM.X,Spec.CameraOffsetM.Y);
+            SensorDrive::FPose Capture;double H=0.;
+            const bool HaveCapture=Lab.DriveSensors&&Lab.DriveSensors->Model.Ready&&
+                Lab.DriveSensors->Model.At(LastFrame.CaptureS,Capture)&&HeightAt(LastFrame.CaptureS,H);
+            auto OpeningAtCapture=[&](const PalletPerception::FDetection& Measured)
+            {
+                const FVector2D N(FMath::Cos(Measured.Yaw),FMath::Sin(Measured.Yaw)),T(-N.Y,N.X);
+                const FVector2D P=N*Measured.DistanceM+T*Measured.CenterY+CameraOffset;
+                return SensorDrive::Compose(Capture,{P.X,P.Y,Measured.Yaw});
+            };
+            auto MatchesLocked=[&](const PalletPerception::FDetection& Measured)
+            {
+                if(!HaveCapture||!Measured.Valid)return false;
+                const auto W=OpeningAtCapture(Measured);
+                return PalletPerception::ConsistentAnchor(FVector(W.X,W.Y,Measured.CenterZ+H),LockedPoint,W.Yaw,LockedYaw);
+            };
+            // Keep complete-frame acquisition near the terminal handoff so a
+            // region estimate cannot persist into range-only insertion proof.
+            if(!Reference&&Lab.bCampusVehicle&&Locked&&HaveAnchor&&HaveCapture&&HeightValid&&FMath::Max(Depth[0],Depth[1])<.70&&
+                LastFrame.CaptureS>=Detection.CaptureS&&LastFrame.CaptureS-Detection.CaptureS<=Spec.FrameStaleS)
+            {
+                const auto Local=SensorDrive::Compose(SensorDrive::Inverse(Capture),{LockedPoint.X,LockedPoint.Y,LockedYaw});
+                const PalletPerception::FSearchHint Hint{FVector(Local.X-CameraOffset.X,Local.Y-CameraOffset.Y,LockedPoint.Z-H),Local.Yaw};
+                Attempt=PalletPerception::Detect(LastFrame,Spec,&Hint);
+                Attempt.Valid=Attempt.Confidence>=.94&&Attempt.GapEvidence>=14&&Attempt.Rms<.02&&MatchesLocked(Attempt);
+                if(Attempt.Valid)
+                {
+                    // A narrowly searched hypothesis must leave margin to the
+                    // insertion alignment limits. Resolve ambiguous edge cases
+                    // with the full detector instead of publishing a shifted track.
+                    const auto Current=Lab.DriveSensors->Model.Predicted(Now);
+                    const auto Opening=SensorDrive::Compose(SensorDrive::Inverse(Current),OpeningAtCapture(Attempt));
+                    const double VerticalMargin=(Spec.OpeningHeight-Spec.ForkThickness)*.5-.005;
+                    const double HeightError=Attempt.CenterZ+H-Height+Spec.CameraOffsetM.Z+.15;
+                    Attempt.Valid=FMath::Abs(HeightError)+.005<VerticalMargin&&
+                        FMath::Abs(Opening.Y)<.025&&FMath::Abs(Opening.Yaw)<.025;
+                }
+            }
+            const bool UsedTracked=Attempt.Valid;
+            if(UsedTracked)++TrackedSearches;
             else
             {
-                const FVector N(FMath::Cos(Attempt.Yaw),FMath::Sin(Attempt.Yaw),0),T(-N.Y,N.X,0),P=N*Attempt.DistanceM+T*Attempt.CenterY;
-                const auto W=SensorDrive::Compose(Capture,{P.X+Lab.Settings.ForkFaceXM()-.03+Spec.CameraOffsetM.X,P.Y+Spec.CameraOffsetM.Y,Attempt.Yaw});
-                if(!PalletPerception::ConsistentAnchor(FVector(W.X,W.Y,Attempt.CenterZ+H),LockedPoint,W.Yaw,LockedYaw))Attempt.Valid=false;
+                ++WholeFrameSearches;
+                Attempt=PalletPerception::Detect(LastFrame,Spec);
+                if(Locked&&!MatchesLocked(Attempt))Attempt.Valid=false;
             }
+            if(Attempt.Valid)
+            {
+                Detection=Attempt;
+                HaveAnchor=HaveCapture;
+                if(HaveAnchor)
+                {
+                    const auto W=OpeningAtCapture(Detection);
+                    AnchorBody=Capture;AnchorHeight=H;AnchorPlanePoint=FVector(W.X,W.Y,Detection.CenterZ+H);AnchorYaw=W.Yaw;
+                }
+            }
+            if(Profile)UE_LOG(LogTemp,Display,TEXT("PALLET_DETECTION_TIME sim=%.6f ms=%.3f search=%s"),Now,(FPlatformTime::Seconds()-Begin)*1000,UsedTracked?TEXT("tracked"):TEXT("whole"));
+            NextDetectionS=Now+(Lab.bCampusVehicle?(Handling&&Handling->Model.Active?.10:.5):1.);
         }
         const FString FramePath=CsvPath+TEXT(".frame.json");
         if(Lab.IsPalletPerceptionTest()&&Now>(Lab.TestMode.EndsWith(TEXT("high"))?16:4)&&!IFileManager::Get().FileExists(*FramePath))
@@ -62,7 +119,7 @@ void FPalletPerceptionRig::Update(AStabilityLab& Lab)
             TArray<uint8> Bytes;Bytes.Append(reinterpret_cast<const uint8*>(LastFrame.DepthM.GetData()),LastFrame.DepthM.Num()*sizeof(float));FFileHelper::SaveArrayToFile(Bytes,*(FramePath+TEXT(".depth.bin")));FFileHelper::SaveArrayToFile(LastFrame.Validity,*(FramePath+TEXT(".validity.bin")));
             auto J=MakeShared<FJsonObject>();J->SetNumberField(TEXT("width"),LastFrame.Spec.Width);J->SetNumberField(TEXT("height"),LastFrame.Spec.Height);J->SetNumberField(TEXT("fov_deg"),LastFrame.Spec.FovDeg);J->SetNumberField(TEXT("pitch_deg"),Spec.CameraPitchDeg);J->SetNumberField(TEXT("capture_s"),LastFrame.CaptureS);J->SetNumberField(TEXT("sequence"),LastSequence);J->SetBoolField(TEXT("detected"),Attempt.Valid);J->SetNumberField(TEXT("planes"),Attempt.PlaneCandidates);J->SetNumberField(TEXT("support_pass"),Attempt.SupportPass);J->SetNumberField(TEXT("roof_pass"),Attempt.RoofPass);J->SetNumberField(TEXT("gap_pass"),Attempt.GapPass);J->SetNumberField(TEXT("edge_pass"),Attempt.EdgePass);FString Text;auto Writer=TJsonWriterFactory<>::Create(&Text);FJsonSerializer::Serialize(J,Writer);FFileHelper::SaveStringToFile(Text,*FramePath);UE_LOG(LogTemp,Display,TEXT("PALLET_DEPTH_FRAME %s"),*FramePath);
         }
-        if(!Attempt.Valid&&HaveAnchor)
+        if(Searched&&!Attempt.Valid&&HaveAnchor)
         {
             // Retain a bounded blind-zone track only when the target is now
             // near the camera. Losing a visible, distant pallet invalidates it.
@@ -79,13 +136,6 @@ void FPalletPerceptionRig::Update(AStabilityLab& Lab)
                 Coherent=Center.X<(Locked?2.:RecentMission?3.:1.3)&&EvidencePixels>500&&(Center.X<.55||SurfacePoints>=12);
             }
             HaveAnchor=Coherent;
-        }
-        if(Attempt.Valid){Detection=Attempt;HaveAnchor=false;}
-        SensorDrive::FPose AtCapture;double H;
-        if(Attempt.Valid&&!Loaded&&!Unilateral&&Lab.DriveSensors&&Lab.DriveSensors->Model.Ready&&Lab.DriveSensors->Model.At(Detection.CaptureS,AtCapture)&&HeightAt(Detection.CaptureS,H))
-        {
-            AnchorBody=AtCapture;AnchorHeight=H;const FVector N(FMath::Cos(Detection.Yaw),FMath::Sin(Detection.Yaw),0),T(-N.Y,N.X,0);const FVector P=N*Detection.DistanceM+T*Detection.CenterY;
-            const auto World=SensorDrive::Compose(AtCapture,{P.X+Lab.Settings.ForkFaceXM()-.03+Spec.CameraOffsetM.X,P.Y+Spec.CameraOffsetM.Y,Detection.Yaw});AnchorPlanePoint=FVector(World.X,World.Y,Detection.CenterZ+H);AnchorYaw=World.Yaw;HaveAnchor=true;
         }
     }
     PalletPerception::FSignals In;In.Now=Now;In.Loaded=Loaded;In.UnilateralLoad=Unilateral;
@@ -143,6 +193,7 @@ TSharedRef<FJsonObject> FPalletPerceptionRig::Telemetry(double Now) const
     auto J=MakeShared<FJsonObject>();const bool Fresh=CameraEnabled&&Detection.Valid&&Detection.Sequence==LastSequence&&Now-Detection.CaptureS<=Spec.FrameStaleS,Geometry=SignalsFresh&&(Fresh||Tracked)&&Decision.State!=TEXT("supported")&&Decision.State!=TEXT("uneven_support");
     J->SetStringField(TEXT("source"),TEXT("depth_template_fork_sensor_fusion_v1"));J->SetStringField(TEXT("state"),Decision.State);J->SetStringField(TEXT("reason"),Decision.Reason);J->SetBoolField(TEXT("ground_truth_input"),false);J->SetBoolField(TEXT("vision_fresh"),Fresh);J->SetBoolField(TEXT("tracked"),Tracked);J->SetBoolField(TEXT("signals_fresh"),SignalsFresh);J->SetBoolField(TEXT("aligned"),Aligned&&Geometry);J->SetBoolField(TEXT("fully_inserted"),Decision.ConfirmedFull);J->SetBoolField(TEXT("last_full_before_support"),Decision.LastFullBeforeSupport);
     J->SetBoolField(TEXT("heel_range_fused"),RangeFused&&Geometry);J->SetBoolField(TEXT("terminal_range_tracking"),TerminalRanges&&RangeFused&&Geometry);
+    J->SetNumberField(TEXT("tracked_search_frames"),TrackedSearches);J->SetNumberField(TEXT("whole_search_frames"),WholeFrameSearches);
     Number(J,TEXT("sequence"),Detection.Sequence);Number(J,TEXT("capture_sim_s"),Detection.CaptureS,Detection.Sequence>0);Number(J,TEXT("age_s"),Now-Detection.CaptureS,Detection.Sequence>0);Number(J,TEXT("confidence"),Detection.Confidence,Fresh);Number(J,TEXT("plane_distance_m"),Detection.DistanceM,Fresh);Number(J,TEXT("hole_center_y_m"),Detection.CenterY,Fresh);Number(J,TEXT("hole_center_z_m"),Detection.CenterZ,Fresh);Number(J,TEXT("yaw_rad"),Detection.Yaw,Fresh);Number(J,TEXT("left_opening_width_m"),Detection.HoleWidth[0],Fresh);Number(J,TEXT("right_opening_width_m"),Detection.HoleWidth[1],Fresh);Number(J,TEXT("nominal_opening_height_m"),Spec.OpeningHeight);
     Number(J,TEXT("depth_left_m"),Depth[0],Geometry);Number(J,TEXT("depth_right_m"),Depth[1],Geometry);Number(J,TEXT("depth_uncertainty_m"),UncertaintyM,Geometry);Number(J,TEXT("lateral_error_m"),OffsetY,Geometry);Number(J,TEXT("height_error_m"),OffsetZ,Geometry);Number(J,TEXT("valid_gap_samples"),Detection.GapEvidence,Fresh);Number(J,TEXT("censored_gap_samples"),Detection.CensoredEvidence,Fresh);return J;
 }

@@ -138,7 +138,19 @@ void ACampusOperations::UpdateVehicle(AStabilityLab& V,double Dt)
     const FVector ManualDrive(V.Throttle,V.Strafe,V.Steering);const double ManualLift=V.Lift,ManualBrake=V.Brake;
     V.Throttle=V.Strafe=V.Steering=V.Lift=0;V.Brake=0;
     if(Manual&&!J->Held()){J->Hold(TEXT("manual_takeover"));if(V.HandlingControl->Model.Active)V.HandlingControl->Model.Stop(TEXT("manual_takeover"));}
-    if(J->Held()){RefreshCarrier(V,*J);J->ManualRecovery=Manual;if(Manual){V.Throttle=ManualDrive.X;V.Strafe=ManualDrive.Y;V.Steering=ManualDrive.Z;V.Lift=ManualLift;V.Brake=ManualBrake;}else V.Brake=0;return;}
+    if(J->Held())
+    {
+        RefreshCarrier(V,*J);J->ManualRecovery=Manual;
+        if(Manual){V.Throttle=ManualDrive.X;V.Strafe=ManualDrive.Y;V.Steering=ManualDrive.Z;V.Lift=ManualLift;V.Brake=ManualBrake;}
+        else
+        {
+            V.Brake=0;
+            const bool Transit=J->ResumeState==TEXT("to_pickup")||J->ResumeState==TEXT("to_dropoff")||J->ResumeState==TEXT("returning");
+            if(Transit&&J->Reason==TEXT("protective_obstacle_stop")&&Ready(V)&&V.DriveSensors->Stationary(V.TimeS,.02))
+                Traffic.RetainStoppedFootprint(V.VehicleId);
+        }
+        return;
+    }
     if(const auto* B=Batteries.Find(V.VehicleId))if(BatterySpec.Enabled&&B->CriticalLatched){J->Hold(TEXT("critical_soc_manual_recovery_required"),true);return;}
     if(!Ready(V)){J->Hold(TEXT("sensor_or_localization_unavailable"),true);if(V.HandlingControl->Model.Active)V.HandlingControl->Model.Stop(TEXT("fleet_sensor_stop"));return;}
     Traffic.Heartbeat(V.VehicleId,Age);RefreshCarrier(V,*J);
@@ -149,8 +161,21 @@ void ACampusOperations::UpdateVehicle(AStabilityLab& V,double Dt)
     if(J->State==TEXT("queued"))
     {
         // Also exclude measured parked/manual peers, even when they own no job.
-        bool PeerClear=true;for(AStabilityLab* Peer:Vehicles)if(Peer!=&V){if(!Ready(*Peer)){PeerClear=false;break;}const auto Points=TrafficRoute(V,*J);const auto PeerPosition=Position(*Peer);for(int K=1;K<Points.Num();++K){const auto D=Points[K]-Points[K-1];const double T=FMath::Clamp(FVector2D::DotProduct(PeerPosition-Points[K-1],D)/FMath::Max(1e-9,D.SizeSquared()),0.,1.);if((PeerPosition-Points[K-1]-D*T).Size()<2.5){PeerClear=false;break;}}}
-        if(!PeerClear){J->Reason=TEXT("peer_footprint_or_pose_unavailable");return;}
+        if(!Traffic.Sections)
+        {
+            const auto Points=TrafficRoute(V,*J);
+            for(AStabilityLab* Peer:Vehicles)if(Peer!=&V)
+            {
+                if(!Ready(*Peer)){J->Reason=TEXT("peer_footprint_or_pose_unavailable");return;}
+                const auto PeerPosition=Position(*Peer);
+                for(int K=1;K<Points.Num();++K)
+                {
+                    const auto D=Points[K]-Points[K-1];
+                    const double T=FMath::Clamp(FVector2D::DotProduct(PeerPosition-Points[K-1],D)/FMath::Max(1e-9,D.SizeSquared()),0.,1.);
+                    if((PeerPosition-Points[K-1]-D*T).Size()<2.5){J->Reason=TEXT("peer_footprint_or_pose_unavailable");return;}
+                }
+            }
+        }
         if(!ClaimRoute(V,*J)){J->Reason=TEXT("traffic_wait:")+Traffic.Blocker;return;}
         Phase(*J,J->Kind==TEXT("charge")?TEXT("to_charger"):TEXT("to_pickup"),Age);
     }
@@ -171,6 +196,8 @@ void ACampusOperations::UpdateVehicle(AStabilityLab& V,double Dt)
                 const FVector2D Low(FMath::Max(P.Spec.Bounds.Min.X,FMath::Min(Here.X,LocalGoal.X)-4),FMath::Max(P.Spec.Bounds.Min.Y,FMath::Min(Here.Y,LocalGoal.Y)-4)),High(FMath::Min(P.Spec.Bounds.Max.X,FMath::Max(Here.X,LocalGoal.X)+4),FMath::Min(P.Spec.Bounds.Max.Y,FMath::Max(Here.Y,LocalGoal.Y)+4));P.Spec.Bounds=FBox2D(Low,High);P.Spec.Cell=.25;
                 auto Local=P.Plan(Here,LocalGoal);if(!Local.Valid){J->Hold(TEXT("measured_route_blocked:")+Local.Reason);return;}
                 if((LocalGoal-Goal).Size()>.01)Local.Points.Add(Goal);for(int K=J->Waypoint+1;K<Route.Points.Num();++K)Local.Points.Add(Route.Points[K]);Local.Length=0;for(int K=1;K<Local.Points.Num();++K)Local.Length+=(Local.Points[K]-Local.Points[K-1]).Size();
+                for(int K=1;K<Local.Points.Num();++K)if(!Graph.AllowsPortalLeg(Local.Points[K-1],Local.Points[K]))
+                {J->Hold(TEXT("portal_route_blocked"));return;}
                 auto Copy=*J;Path(Copy)=Local;Copy.Waypoint=1;if(!ClaimRoute(V,Copy)){J->Hold(TEXT("detour_traffic_conflict:" )+Traffic.Blocker);return;}
                 Route=Local;J->Waypoint=1;J->BestDistance=1e9;J->LastProgressS=Age;++J->Replans;
             }

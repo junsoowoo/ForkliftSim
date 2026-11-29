@@ -14,7 +14,7 @@
 #include "Engine/StaticMeshActor.h"
 void ACampusOperations::FleetValidationStep(float Dt)
 {
-    if(TestCase==TEXT("board_playback"))return;
+    if(TestCase==TEXT("board_playback")||TestCase==TEXT("ops_active_profile"))return;
     if(TestCase.StartsWith(TEXT("ops_"))){OperationsValidation(Dt);return;}
     if(TestCase.StartsWith(TEXT("board_"))){TaskValidationStep(Dt);return;}
     if(TestStage==99)return;auto* V=Active();if(!V||!V->DriveSensors)return;
@@ -24,6 +24,7 @@ void ACampusOperations::FleetValidationStep(float Dt)
         J->SetNumberField(TEXT("peak_loaded_transit_mps"),TestPeakLoadedMps);
         J->SetNumberField(TEXT("peak_empty_transit_mps"),TestPeakEmptyMps);
         J->SetNumberField(TEXT("obstacle_entry_mps"),TestObstacleEntryMps);
+        J->SetNumberField(TEXT("track_recoveries"),V->HandlingControl?V->HandlingControl->Model.TrackRecoveries:0);
         FString Text;FJsonSerializer::Serialize(J,TJsonWriterFactory<>::Create(&Text));const FString Folder=FPaths::ProjectSavedDir()/TEXT("Validation/Campus");IFileManager::Get().MakeDirectory(*Folder,true);FFileHelper::SaveStringToFile(Text,*(Folder/(TEXT("Fleet-")+TestCase+TEXT(".json"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
         UE_LOG(LogTemp,Display,TEXT("CAMPUS_FLEET %s case=%s sim_s=%.2f reason=%s notice=%s"),Pass?TEXT("PASS"):TEXT("FAIL"),*TestCase,Age,*Why,*Notice);TestStage=99;FGenericPlatformMisc::RequestExitWithStatus(false,Pass?0:1);
     };
@@ -31,11 +32,72 @@ void ACampusOperations::FleetValidationStep(float Dt)
     if(TestCase==TEXT("performance")){if(Age>12)Finish(true,TEXT("idle 3-vehicle rendered measurement; report FPS and sim/wall separately"));return;}
     if(TestStage==0&&Age>3)
     {
-        if(Jobs.IsEmpty()){if(TestCase==TEXT("rack_transfer")){if(SelectLoad(TEXT("LOAD-S01-B1-S-L1-1")))QueueSelected();}else if(TestCase==TEXT("transfer")||TestCase==TEXT("upper")||TestCase==TEXT("rack_transfer")||TestCase==TEXT("full_transfer"))QueueSelected();else QueueAll();}
+        if(Jobs.IsEmpty())
+        {
+            if(TestCase==TEXT("rack_transfer")||TestCase==TEXT("rack_height_recheck"))
+            {
+                if(SelectLoad(TestCase==TEXT("rack_transfer")?TEXT("LOAD-S01-B1-S-L1-1"):TEXT("LOAD-S01-B1-N-L1-1")))QueueSelected();
+            }
+            else if(TestCase==TEXT("transfer")||TestCase==TEXT("upper")||TestCase==TEXT("track_recovery")||TestCase==TEXT("full_transfer")||TestCase==TEXT("gate_pickup"))QueueSelected();
+            else QueueAll();
+        }
         if(!Jobs.IsEmpty()){StartPosition=V->Chassis->GetActorLocation();TestStage=.5;StageStarted=Age;}
         if(Age>12){Finish(false,TEXT("queue_not_accepted"));return;}
     }
     auto* J=Job(V->VehicleId);if(!J)return;
+    if(TestCase==TEXT("gate_pickup"))
+    {
+        if(J->Held()){Finish(false,J->Reason);return;}
+        const auto Pose=V->DriveSensors->Model.MapPose(V->TimeS);
+        if(Pose.X>.3&&Pose.X<3.8&&FMath::Abs(Pose.Y-12)>.18)
+        {Finish(false,TEXT("lateral motion while crossing vehicle portal"));return;}
+        if(J->State==TEXT("pickup"))
+        {Finish(Pose.X>3.8&&FMath::Abs(Pose.Y-4.9)<.15,TEXT("measured gate crossing, protected lateral approach and start of pickup"));return;}
+        if(Age>110)Finish(false,TEXT("gate pickup timeout: ")+J->State+TEXT(" ")+J->Reason);
+        return;
+    }
+    if(TestCase==TEXT("rack_height_recheck")&&V->HandlingControl)
+    {
+        auto& Rig=*V->HandlingControl;
+        const auto& Model=Rig.Model;
+        if(J->Held()){Finish(false,J->Reason);return;}
+        if(TestStage==.5&&Model.State==TEXT("insert")&&Model.Last.Vision&&Model.Last.Depth[0]<-.3)
+        {
+            Rig.ValidationHeightOffsetUntil=V->TimeS+.6;
+            TestStage=1;
+        }
+        if(Model.HeightRecheckSince>=0)
+        {
+            if(!Model.Brake||!Model.Velocity.IsZero()||Model.YawRate!=0)
+            {Finish(false,TEXT("motion commanded during height correction"));return;}
+            SawPeer|=FMath::Abs(Model.HeightTarget-Model.Last.Height)>.010;
+        }
+        if(Model.FullSeen&&Model.State==TEXT("pick_withdraw"))
+        {Finish(SawPeer&&Model.HeightRechecks>0&&Model.Receipt,TEXT("native rack pickup brakes, corrects height, verifies insertion and lifts real load"));return;}
+        if(Age>95)Finish(false,TEXT("rack height recovery fixture timed out: ")+Model.State+TEXT(" ")+Model.Reason);
+        return;
+    }
+    if(TestCase==TEXT("track_recovery")&&V->HandlingControl)
+    {
+        auto& Rig=*V->HandlingControl;
+        const auto& Model=Rig.Model;
+        if(J->Held()){Finish(false,J->Reason);return;}
+        if(TestStage==.5&&Model.State==TEXT("insert")&&Model.Last.TargetLocked&&Model.Velocity.X>.05)
+        {
+            Rig.ValidationVisionDropUntil=V->TimeS+.25;
+            TestStage=1;
+        }
+        if(TestStage==1&&Model.TrackGapSince>=0)
+        {
+            if(!Model.Brake||!Model.Velocity.IsZero()||Model.YawRate!=0)
+            {Finish(false,TEXT("motion commanded during track hold"));return;}
+            SawVision=true;
+        }
+        if(TestStage==1&&Model.TrackRecoveries==1&&Model.Velocity.X>.05)
+        {Finish(SawVision,TEXT("measured depth resumed insertion after injected track gap and stationary recheck"));return;}
+        if(Age>30)Finish(false,TEXT("track recovery fixture timed out"));
+        return;
+    }
     const double BodySpeedMps=FVector2D(V->SpeedMps,V->LateralMps).Size();
     if(J->Travelling())
     {

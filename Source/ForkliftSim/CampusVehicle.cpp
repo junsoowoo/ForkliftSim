@@ -17,13 +17,16 @@ bool FPayloadSettings::UseCampusGeometry(FString& Error)
 {
     FString Text;TSharedPtr<FJsonObject> J;const TArray<TSharedPtr<FJsonValue>>* Parts=nullptr;
     if(!FFileHelper::LoadFileToString(Text,*(FPaths::ProjectContentDir()/TEXT("../ContentSource/Campus/PalletFourWay1100.json")))||!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),J)||!J||!J->TryGetArrayField(TEXT("parts"),Parts)||Parts->Num()<9||Parts->Num()>80){Error=TEXT("Invalid campus pallet parts");return false;}
-    BoardCentersM.Reset();BoardSizesM.Reset();
+    BoardCentersM.Reset();BoardSizesM.Reset();CampusDeckGrid.Reset();
     for(const auto& P:*Parts)
     {
         auto O=P->AsObject();const TArray<TSharedPtr<FJsonValue>> *C=nullptr,*S=nullptr;
         if(!O||!O->TryGetArrayField(TEXT("center_m"),C)||!O->TryGetArrayField(TEXT("size_m"),S)||C->Num()!=3||S->Num()!=3){Error=TEXT("Invalid campus pallet box");return false;}
         FVector Center,Size;for(int I=0;I<3;++I){Center[I]=(*C)[I]->AsNumber();Size[I]=(*S)[I]->AsNumber();}
-        if(Center.ContainsNaN()||Size.ContainsNaN()||Size.GetMin()<.005||Size.GetMax()>1.11){Error=TEXT("Invalid campus pallet dimensions");return false;}BoardCentersM.Add(Center);BoardSizesM.Add(Size);
+        if(Center.ContainsNaN()||Size.ContainsNaN()||Size.GetMin()<.005||Size.GetMax()>1.11){Error=TEXT("Invalid campus pallet dimensions");return false;}
+        FString Name;O->TryGetStringField(TEXT("name"),Name);
+        if(Name==TEXT("Grid X")||Name==TEXT("Grid Y"))CampusDeckGrid.Add(BoardSizesM.Num());
+        BoardCentersM.Add(Center);BoardSizesM.Add(Size);
     }
     bWarehouseAssets=bFourWay=true;bCargoSecured=false;LengthM=WidthM=1.1;
     HoleSpacingM=ForkSpacingM=.46;HoleWidthM=.28;HoleHeightM=.09;PalletDatumM=BoardCentersM[0];PalletTopM=.12;

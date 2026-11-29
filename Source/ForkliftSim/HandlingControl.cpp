@@ -40,25 +40,49 @@ void FHandlingRig::Update(AStabilityLab& L,double Dt)
     if(L.PalletRecognition)
     {
         const auto& P=*L.PalletRecognition;I.Camera=P.CameraEnabled;I.PerceptionStamp=P.LastFrame.CaptureS;I.Vision=P.Detection.Valid&&P.Detection.Sequence==P.LastSequence&&I.Now-P.Detection.CaptureS<=P.Spec.FrameStaleS;
+        I.TargetLocked=P.Locked;I.VisualStamp=P.Detection.Valid?P.Detection.CaptureS:-1.;
         I.Measurements=P.SignalsFresh;I.Geometry=(I.Vision||P.Tracked)&&P.Decision.State!=TEXT("supported")&&P.Decision.State!=TEXT("uneven_support");I.Full=P.Decision.ConfirmedFull;I.Aligned=P.Aligned;
         for(int K=0;K<2;++K)I.Depth[K]=P.Depth[K];I.Uncertainty=P.UncertaintyM;I.Y=P.OffsetY;I.Z=P.OffsetZ;
         I.Yaw=P.Tracked&&L.DriveSensors?FMath::UnwindRadians(P.AnchorYaw-L.DriveSensors->Model.Predicted(I.Now).Yaw):P.Detection.Yaw;
     }
+    I.GuardHolding=L.VehicleGuard&&L.VehicleGuard->Decision.DriveHold;
+    if(I.Now<ValidationVisionDropUntil){I.Geometry=false;I.Vision=false;I.VisualStamp=-1.;}
+    if(I.Now<ValidationHeightOffsetUntil){I.Z-=.022;I.Aligned=false;}
     if(SurveyFrame){I.Pose=SensorDrive::Compose(SensorDrive::Inverse(Station),I.Pose);Model.Spec.RackX=Model.Spec.RackY=0;Model.Spec.Low=.35;Model.Spec.High=1.95;Model.Spec.ForkCenter=Model.Place&&SurveyCarryCenterM>0?SurveyCarryCenterM:L.Settings.ForkFaceXM()+.6;Model.Spec.SurveyRack=true;Model.Spec.Withdraw=!Model.Place&&SurveyBeamSides.Y>SurveyBeamSides.X?1.75:1.5;Model.Spec.UnloadOffset=FMath::Clamp(SurveyUnloadOffsetM,.01,.025);Model.Spec.BeamLeft=SurveyBeamSides.X;Model.Spec.BeamRight=SurveyBeamSides.Y;Model.Spec.WheelFront=L.Settings.WheelbaseM*.5+L.Settings.RadiusM;Model.Spec.PalletLength=1.1;Model.Spec.PalletHalfWidth=.55;}
     else {Model.Spec.RackX=L.RackSettings.X;Model.Spec.RackY=L.RackSettings.Y;Model.Spec.Low=L.RackSettings.Low;Model.Spec.High=L.RackSettings.High;Model.Spec.RackDepth=L.RackSettings.Depth;Model.Spec.RackWidth=L.RackSettings.Width;}
     if(I.Now<=AckUntilS&&!Model.Active&&Model.Faulted&&I.Healthy&&!I.Fault&&!I.Manual&&I.Velocity.Size2D()<.025){Model.Faulted=false;Model.State=TEXT("idle");Model.Reason.Empty();AckUntilS=-1;}
-    const bool WasActive=Model.Active;const FString Before=Model.State;Model.Step(I);if(!WasActive&&Model.Active){GuardReleased=false;++JobSequence;}
+    const bool WasActive=Model.Active;const FString Before=Model.State;
+    const bool WasRecovering=Model.TrackGapSince>=0;
+    const bool WasCheckingHeight=Model.HeightRecheckSince>=0;
+    Model.Step(I);if(!WasActive&&Model.Active){GuardReleased=false;++JobSequence;}
+    if(Model.Active&&WasRecovering!=(Model.TrackGapSince>=0))
+    {
+        const auto* P=L.PalletRecognition.Get();
+        UE_LOG(LogTemp,Display,TEXT("HANDLING_TRACK %s vehicle=%s sim=%.3f frame=%llu capture=%.3f range_m=%.3f yaw_rad=%.4f depth_m=%.3f,%.3f"),
+            Model.TrackGapSince>=0?TEXT("HOLD"):TEXT("RECOVERED"),*L.VehicleId,I.Now,
+            static_cast<unsigned long long>(P?P->LastSequence:0),I.PerceptionStamp,
+            P?P->Detection.DistanceM:0.,I.Yaw,I.Depth[0],I.Depth[1]);
+    }
     if(L.PalletRecognition)
     {
         auto& P=*L.PalletRecognition;
-        if(Model.State==TEXT("insert")&&!P.Locked&&P.HaveAnchor&&P.Aligned&&P.Detection.Valid&&L.TimeS-P.Detection.CaptureS<.5&&P.Detection.DistanceM<1.8){P.Locked=true;P.LockedPoint=P.AnchorPlanePoint;P.LockedYaw=P.AnchorYaw;}
+        const bool CheckingHeight=Model.HeightRecheckSince>=0;
+        if(Model.State==TEXT("insert")&&!P.Locked&&P.HaveAnchor&&P.Detection.Valid&&L.TimeS-P.Detection.CaptureS<.5&&
+            ((P.Aligned&&P.Detection.DistanceM<1.8)||(CheckingHeight&&I.Vision&&P.Detection.DistanceM<2.5)))
+        {P.Locked=true;P.LockedPoint=P.AnchorPlanePoint;P.LockedYaw=P.AnchorYaw;}
         if(!Model.Active||Model.State!=TEXT("insert"))P.Locked=false;
     }
+    if(Model.Active&&WasCheckingHeight!=(Model.HeightRecheckSince>=0))
+        UE_LOG(LogTemp,Display,TEXT("HANDLING_HEIGHT %s vehicle=%s sim=%.3f height_error_m=%.4f depth_m=%.3f,%.3f"),
+            Model.HeightRecheckSince>=0?TEXT("HOLD"):TEXT("RECOVERED"),*L.VehicleId,I.Now,I.Z,I.Depth[0],I.Depth[1]);
 if(Before!=Model.State)UE_LOG(LogTemp,Display,TEXT("HANDLING_STAGE %s time=%.3f state=%s reason=%s"),*L.TestMode,I.Now,*Model.State,*Model.Reason);
     // An explicit new job authorizes clearing a healthy stationary docking hold.
     // Unexpected obstacles latch the job below and cannot auto-resume.
     if(Model.Active&&Model.Permit&&!Model.Brake&&L.VehicleGuard&&!L.VehicleGuard->Decision.DriveHold)GuardReleased=true;
     if(Model.Active&&!GuardReleased&&L.VehicleGuard&&!I.Fault&&!L.VehicleGuard->EstopRequested&&I.Velocity.Size2D()<.025)L.VehicleGuard->AckRequested=true;
+    if(Model.Active&&(Model.TrackGapSince>=0||Model.HeightRecheckSince>=0)&&Model.Permit&&L.VehicleGuard&&
+        !L.VehicleGuard->Decision.Obstacle&&I.Velocity.Size2D()<.025&&FMath::Abs(I.Velocity.Z)<.025)
+        L.VehicleGuard->AckRequested=true;
 }
 void FHandlingRig::Apply(AStabilityLab& L)
 {
@@ -83,6 +107,7 @@ TSharedRef<FJsonObject> FHandlingRig::Telemetry() const
 {
     const auto& M=Model;auto J=MakeShared<FJsonObject>();J->SetStringField(TEXT("source"),TEXT("measured_local_handling_v1"));J->SetBoolField(TEXT("ground_truth_feedback"),false);J->SetStringField(TEXT("state"),M.State);J->SetStringField(TEXT("reason"),M.Reason);
     J->SetBoolField(TEXT("active"),M.Active);J->SetBoolField(TEXT("fault_latched"),M.Faulted);J->SetBoolField(TEXT("place"),M.Place);J->SetBoolField(TEXT("full_seen"),M.FullSeen);J->SetBoolField(TEXT("transfer_seen"),M.TransferSeen);J->SetBoolField(TEXT("load_receipt"),M.Receipt);J->SetBoolField(TEXT("target_permission"),M.Permit);J->SetBoolField(TEXT("brake"),M.Brake);J->SetBoolField(TEXT("sensors_healthy"),M.Last.Healthy);
+    J->SetBoolField(TEXT("preinsert_height_recheck"),M.Active&&M.HeightRecheckSince>=0);J->SetNumberField(TEXT("height_rechecks"),M.HeightRechecks);
     J->SetNumberField(TEXT("tier_m"),M.Tier);J->SetNumberField(TEXT("target_height_m"),M.HeightTarget);J->SetNumberField(TEXT("vx_command_mps"),M.Velocity.X);J->SetNumberField(TEXT("vy_command_mps"),M.Velocity.Y);J->SetNumberField(TEXT("yaw_command_rad_s"),M.YawRate);return J;
 }
 void AStabilityLab::RequestHandling(int RequestId){if(MissionControl&&MissionControl->Model.Engaged){if(RequestId==6)MissionControl->Request=Mission::ERequest::Cancel;else return;}if(HandlingControl){HandlingControl->Request=static_cast<Handling::ERequest>(RequestId);}}

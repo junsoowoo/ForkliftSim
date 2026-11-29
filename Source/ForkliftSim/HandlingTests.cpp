@@ -52,3 +52,81 @@ bool FHandlingAnchorGate::RunTest(const FString&)
 {
  TestTrue(TEXT("Small measured repeat innovation accepted"),PalletPerception::ConsistentAnchor(FVector(2,.1,.13),FVector(2.005,.102,.135),0,.005));TestFalse(TEXT("Lower crossboard cannot replace opening roof"),PalletPerception::ConsistentAnchor(FVector(2,.1,.1),FVector(2,.1,.13),0,0));TestFalse(TEXT("Displaced object cannot refresh same static track"),PalletPerception::ConsistentAnchor(FVector(2,.2,.13),FVector(2,.1,.13),0,0));return true;
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHandlingTrackRecovery,"ForkliftSim.Handling.LockedTrackRecovery",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FHandlingTrackRecovery::RunTest(const FString&)
+{
+    auto Input=Healthy();
+    Input.TargetLocked=true;
+    Input.VisualStamp=Input.PerceptionStamp;
+    Handling::FModel Model;
+    Model.Start(Input,Handling::ERequest::PickGround);
+    Model.Transition(TEXT("insert"),Input.Now);
+    Input.Now+=.02;
+    Input.Geometry=Input.Vision=false;
+    Input.Velocity.X=.08;
+    Model.Step(Input);
+    TestTrue(TEXT("Track gap immediately brakes without using the old target"),Model.Active&&Model.Brake&&
+        Model.Velocity.IsZero()&&!Model.Permit&&Model.TrackGapSince==Input.Now);
+
+    Input.Geometry=Input.Vision=true;
+    Input.Velocity=FVector::ZeroVector;
+    Input.Now+=.04;
+    Model.Step(Input);
+    TestFalse(TEXT("Pre-loss frame cannot reauthorize the pallet"),Model.Permit);
+    Input.Now+=.04;Input.PerceptionStamp=Input.VisualStamp=Input.Now;Input.TargetLocked=false;
+    Model.Step(Input);
+    TestFalse(TEXT("New frame without association cannot release brake"),Model.Permit);
+    Input.TargetLocked=true;Input.GuardHolding=true;
+    for(int K=0;K<25;++K){Input.Now+=Input.Dt;Input.PerceptionStamp=Input.VisualStamp=Input.Now;Model.Step(Input);}
+    TestTrue(TEXT("Even a matched stationary pallet waits for the guard"),Model.Brake&&Model.TrackRecoveries==0);
+    Input.GuardHolding=false;
+    for(int K=0;K<22;++K)
+    {
+        Input.Now+=Input.Dt;
+        Input.PerceptionStamp=Input.Now;
+        Input.Vision=Input.Measurements=K<19||K==21;
+        if(Input.Vision)Input.VisualStamp=Input.Now;
+        Model.Step(Input);
+        if(K==20)TestTrue(TEXT("No brake release on a skipped frame or invalid range"),Model.Brake&&Model.TrackRecoveries==0);
+    }
+    Input.Now+=Input.Dt;Input.PerceptionStamp=Input.VisualStamp=Input.Now;Model.Step(Input);
+    TestTrue(TEXT("Fresh aligned match and clear guard allow bounded resume"),Model.Active&&Model.TrackRecoveries==1&&Model.Velocity.X>0);
+
+    Input.Now+=.02;Input.Geometry=Input.Vision=false;Model.Step(Input);
+    Input.Now+=2.01;Model.Step(Input);
+    TestTrue(TEXT("Persistent loss requires explicit recovery"),Model.Faulted&&Model.Brake&&
+        Model.Reason==TEXT("pallet_reacquire_timeout")&&!Model.Permit);
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHandlingRackHeight,"ForkliftSim.Handling.RechecksRackHeightOnlyBeforeEntry",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FHandlingRackHeight::RunTest(const FString&)
+{
+    auto Input=Healthy();Input.Height=.37;Input.Z=-.022;Input.Aligned=false;
+    Input.Depth[0]=Input.Depth[1]=-.55;Input.Uncertainty=.025;Input.VisualStamp=Input.Now;
+    Handling::FModel Model;Model.Spec.SurveyRack=true;Model.Start(Input,Handling::ERequest::PickLow);Model.Transition(TEXT("insert"),Input.Now);
+    Model.Step(Input);
+    TestTrue(TEXT("Brake before changing height"),Model.Brake&&Model.Velocity.IsZero()&&Model.HeightRechecks==1&&Model.HeightTarget==Input.Height);
+    Input.Now+=Input.Dt;Input.TargetLocked=true;Input.GuardHolding=true;Model.Step(Input);
+    TestTrue(TEXT("Stale evidence and guard hold prevent lift motion"),Model.HeightTarget==Input.Height);
+    auto StepFresh=[&](){Input.Now+=Input.Dt;Input.PerceptionStamp=Input.VisualStamp=Input.Now;Model.Step(Input);};
+    Input.GuardHolding=false;StepFresh();
+    TestTrue(TEXT("Fresh same-pallet evidence corrects height without translation or turning"),Model.Brake&&Model.Velocity.IsZero()&&Model.YawRate==0&&FMath::IsNearlyEqual(Model.HeightTarget,.348));
+    Input.Height=.349;Input.Z=-.001;Input.Aligned=true;
+    for(int K=0;K<25;++K)StepFresh();
+    TestTrue(TEXT("Settled fresh measurements permit insertion after correction"),!Model.Faulted&&Model.HeightRecheckSince<0&&Model.Velocity.X>0);
+    Input.Presence[0]=true;StepFresh();
+    Input.Presence[0]=false;Input.Z=-.022;Input.Aligned=false;StepFresh();
+    TestTrue(TEXT("Possible previous entry prohibits later height correction even if depth drops"),Model.Brake&&Model.HeightRechecks==1);
+
+    auto Low=Healthy();Low.Height=.355;Low.Z=.022;Low.Aligned=false;Low.TargetLocked=true;
+    Low.Depth[0]=Low.Depth[1]=-.55;Low.Uncertainty=.025;Low.VisualStamp=Low.Now;
+    Handling::FModel Shelf;Shelf.Spec.SurveyRack=true;Shelf.Spec.BeamLeft=-.75;Shelf.Spec.BeamRight=2.25;
+    Shelf.Start(Low,Handling::ERequest::PickLow);Shelf.Transition(TEXT("insert"),Low.Now);Shelf.Step(Low);
+    Low.Z=.001;Low.Aligned=true;
+    for(int K=0;K<24;++K){Low.Now+=Low.Dt;Low.PerceptionStamp=Low.VisualStamp=Low.Now;Shelf.Step(Low);}
+    TestTrue(TEXT("Aligned but too low for the beam stays braked and requests enough height to reopen hydraulic hold"),
+        Shelf.HeightRecheckSince>=0&&Shelf.Brake&&FMath::IsNearlyEqual(Shelf.HeightTarget,.371));
+    return true;
+}

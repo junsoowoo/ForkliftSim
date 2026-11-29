@@ -26,6 +26,8 @@ bool Handling::FModel::Start(const FInput& I,ERequest R)
     }
     else if(I.Load[0]>80||I.Load[1]>80){Reason=TEXT("pickup_requires_empty_forks");return false;}
     Faulted=false;FailedStage.Empty();Active=true;FullSeen=false;TransferSeen=false;StartS=I.Now;StartPose=I.Pose;HeightTarget=I.Height;ReferenceLoad=I.Load[0]+I.Load[1];Receipt=Place;
+    TrackGapSince=-1;TrackRecoveries=0;AlignmentSince=-1;
+    HeightRecheckSince=-1;HeightRechecks=0;MayHaveEntered=false;
     Transition(Place?TEXT("place_raise"):TEXT("pick_height"),I.Now);return true;
 }
 void Handling::FModel::Step(const FInput& I)
@@ -48,17 +50,42 @@ void Handling::FModel::Step(const FInput& I)
         if(Near){Velocity=FVector2D::ZeroVector;YawRate=0;Brake=true;}else Brake=false;
         return Stable(Near&&Still,I.Dt);
     };
-    const bool PickupGeometry=I.Camera&&I.Geometry&&I.Now-I.PerceptionStamp<=Spec.Stale;
+    const bool PickupGeometry=I.Camera&&I.Geometry&&I.PerceptionStamp>=0&&I.Now-I.PerceptionStamp<=Spec.Stale;
     if(State==TEXT("pick_height"))
     {if(Stable(HeightAt(Tier+.035)&&Still,I.Dt))Transition(TEXT("acquire"),I.Now);}
     else if(State==TEXT("acquire"))
     {if(Stable(PickupGeometry&&I.Vision&&Still,I.Dt))Transition(TEXT("align"),I.Now);}
     else if(State==TEXT("align")||State==TEXT("insert"))
     {
-        if(!PickupGeometry){Stop(TEXT("pallet_track_or_camera_lost"));return;}
+        if(HeightRecheckSince>=0&&!PickupGeometry){Stop(TEXT("preinsert_height_evidence_lost"));return;}
+        if(!I.Camera||(!PickupGeometry&&(State!=TEXT("insert")||!I.TargetLocked)))
+        {Stop(TEXT("pallet_track_or_camera_lost"));return;}
+        if(!PickupGeometry&&TrackGapSince<0)
+        {
+            TrackGapSince=I.Now;
+            HeightTarget=I.Height;
+            StableS=0;
+        }
+        if(TrackGapSince>=0)
+        {
+            Reason=TEXT("pallet_reacquire_hold");
+            if(I.Now-TrackGapSince>2.){Stop(TEXT("pallet_reacquire_timeout"));return;}
+            // The rig accepts visual detections only if they match the locked pallet.
+            // Tracking/presence alone cannot release a brake after a loss.
+            Permit=PickupGeometry&&I.TargetLocked&&I.VisualStamp>TrackGapSince&&I.Now-I.VisualStamp<=Spec.Stale&&
+                I.Aligned&&FMath::Abs(I.Y)<.045&&FMath::Abs(I.Yaw)<.04&&
+                FMath::Max(I.Depth[0],I.Depth[1])<=1.15;
+            if(Permit&&I.Obstacle){Stop(TEXT("non_target_obstacle"));return;}
+            if(Stable(Permit&&Still&&!I.GuardHolding,I.Dt)&&I.Vision&&I.Measurements)
+            {
+                TrackGapSince=-1;++TrackRecoveries;StableS=0;VisionLostS=-1;AlignmentSince=-1;Reason.Empty();
+            }
+            return;
+        }
         Permit=true;
         if(!I.Measurements)
         {
+            if(HeightRecheckSince>=0)HeightTarget=I.Height;
             StableS=0;Reason=TEXT("transient_measurement_gap_hold");if(VisionLostS<0)VisionLostS=I.Now;
             if(I.Now-VisionLostS>.25)Stop(TEXT("insertion_measurement_gap"));return;
         }
@@ -77,6 +104,41 @@ void Handling::FModel::Step(const FInput& I)
         }
         else
         {
+            const bool Presence=I.Presence[0]||I.Presence[1]||I.Presence[2]||I.Presence[3];
+            const double LeadingDepth=FMath::Max(I.Depth[0],I.Depth[1])+I.Uncertainty;
+            MayHaveEntered|=Presence||LeadingDepth>=0.;
+            const bool Outside=Spec.SurveyRack&&Tier>0&&!MayHaveEntered&&LeadingDepth<-.12&&
+                I.Uncertainty>=0&&I.Uncertainty<=.08&&FMath::Abs(I.Load[0])<40&&FMath::Abs(I.Load[1])<40&&
+                FMath::Abs(I.Y)<.025&&FMath::Abs(I.Yaw)<.025&&FMath::Abs(I.Z)<=.045;
+            const bool NewVision=I.VisualStamp>=0&&I.Now-I.VisualStamp<=Spec.Stale;
+            if(HeightRecheckSince<0&&HeightRechecks<2&&Outside&&I.Vision&&NewVision&&!I.Aligned&&FMath::Abs(I.Z)>.012)
+            {
+                HeightRecheckSince=I.Now;
+                HeightRecheckStartM=I.Height;
+                ++HeightRechecks;
+                StableS=0;
+            }
+            if(HeightRecheckSince>=0)
+            {
+                Reason=TEXT("preinsert_height_recheck");
+                HeightTarget=I.Height;
+                if(I.Obstacle||!Outside||I.Now-HeightRecheckSince>4.){Stop(TEXT("preinsert_height_recheck_failed"));return;}
+                const bool Verified=Still&&!I.GuardHolding&&I.TargetLocked&&NewVision&&I.VisualStamp>HeightRecheckSince;
+                const bool LowShelf=Spec.BeamRight>Spec.BeamLeft&&FMath::IsNearlyEqual(Tier,Spec.Low,.005);
+                const bool AboveShelf=!LowShelf||I.Height>=Spec.Low+.008;
+                if(Verified)
+                {
+                    // Reopen the hydraulic hold only while still outside the
+                    // opening. Keep a small buffer to the shelf beam clearance.
+                    const double Requested=AboveShelf?I.Height+I.Z:FMath::Max(I.Height+I.Z,Spec.Low+.021);
+                    HeightTarget=FMath::Clamp(Requested,FMath::Max(0.,HeightRecheckStartM-.045),FMath::Min(2.1,HeightRecheckStartM+.045));
+                }
+                if(Stable(Verified&&AboveShelf&&I.Aligned&&FMath::Abs(I.Z)<.009,I.Dt)&&I.Vision)
+                {
+                    HeightRecheckSince=-1;AlignmentSince=-1;StableS=0;Reason.Empty();
+                }
+                return;
+            }
             if(!I.Aligned||FMath::Abs(I.Y)>.045||FMath::Abs(I.Yaw)>.04){StableS=0;Reason=TEXT("alignment_recheck_hold");if(AlignmentSince<0)AlignmentSince=I.Now;if(I.Now-AlignmentSince>1)Stop(TEXT("insertion_alignment_lost"));return;}
             AlignmentSince=-1;Reason.Empty();
             // No yaw/side correction inside occupied channels.
@@ -140,7 +202,14 @@ bool Handling::FModel::TargetPoint(FVector2D P) const
         }
         if(P.X>=Spec.ForkCenter-.64&&P.X<=Spec.ForkCenter+.64&&FMath::Abs(P.Y)<.62)return true;
     }
-    if(Spec.SurveyRack&&Spec.BeamRight>Spec.BeamLeft&&Last.Height>.36&&P.X>Spec.WheelFront+.04)
+    // The lower shelf top is at Spec.Low. After a measured height recheck,
+    // permit its surveyed beam only with a positive measured lift margin and
+    // a still-aligned, locked opening. Wheel and upright exclusions below apply.
+    const bool RecheckedOpening=State==TEXT("insert")&&Last.TargetLocked&&Last.Camera&&Last.Geometry&&Last.Aligned&&FMath::Abs(Last.Z)<.009;
+    const bool VerifiedLift=State==TEXT("pick_lift")&&FullSeen&&Last.Velocity.Size2D()<.025&&FMath::Abs(Last.Velocity.Z)<.025;
+    const bool CheckedLowShelf=!Place&&HeightRechecks>0&&HeightRecheckSince<0&&FMath::IsNearlyEqual(Tier,Spec.Low,.005)&&
+        Last.Height>=Spec.Low+.006&&(RecheckedOpening||VerifiedLift);
+    if(Spec.SurveyRack&&Spec.BeamRight>Spec.BeamLeft&&(Last.Height>.36||CheckedLowShelf)&&P.X>Spec.WheelFront+.04)
     {
         // Reserve each 120 mm upright plus 25 mm range/pose allowance.
         // A surveyed low shelf cross-beam is below the raised blades and main

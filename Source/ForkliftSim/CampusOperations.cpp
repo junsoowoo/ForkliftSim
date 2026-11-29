@@ -48,6 +48,23 @@ bool ACampusOperations::LoadCampus()
     {const auto O=V->AsObject();const auto& A=O->GetArrayField(TEXT("a"));const auto& B=O->GetArrayField(TEXT("b"));Survey.Add({FVector2D(A[0]->AsNumber(),A[1]->AsNumber()),FVector2D(B[0]->AsNumber(),B[1]->AsNumber())});}
     TMap<FString,int> NodeIds;for(const auto& Value:J->GetArrayField(TEXT("route_nodes"))){const auto O=Value->AsObject();const auto& P=O->GetArrayField(TEXT("xy_m"));FString Id=O->GetStringField(TEXT("id"));NodeIds.Add(Id,Graph.Nodes.Num());Graph.Nodes.Add({Id,FVector2D(P[0]->AsNumber(),P[1]->AsNumber())});}
     for(const auto& Value:J->GetArrayField(TEXT("route_edges"))){const auto O=Value->AsObject();Graph.Edges.Add({NodeIds.FindChecked(O->GetStringField(TEXT("a"))),NodeIds.FindChecked(O->GetStringField(TEXT("b"))),O->GetNumberField(TEXT("nominal_width_m"))});}
+    for(const TCHAR* Id:{TEXT("GATE-IN"),TEXT("GATE-OUT")})
+    {
+        const int* Gate=NodeIds.Find(Id);
+        if(!Gate){Error=TEXT("Campus vehicle portal is missing from the route graph");return false;}
+        const FVector2D Center=Graph.Nodes[*Gate].P;
+        Graph.Portals.Add(Center);
+        // Stop outside the constrained band before switching to a lateral leg.
+        const double Offset=CampusFleet::FGraph::PortalApproachM+.2;
+        const int Outside=Graph.Nodes.Add({FString(Id)+TEXT("-OUTSIDE"),Center-FVector2D(Offset,0)});
+        const int Inside=Graph.Nodes.Add({FString(Id)+TEXT("-INSIDE"),Center+FVector2D(Offset,0)});
+        for(auto& Edge:Graph.Edges)
+        {
+            if(Edge.A==*Gate)Edge.A=Graph.Nodes[Edge.B].P.X<Center.X?Outside:Inside;
+            if(Edge.B==*Gate)Edge.B=Graph.Nodes[Edge.A].P.X<Center.X?Outside:Inside;
+        }
+        Graph.Edges.Add({Outside,Inside,8.});
+    }
     for(const auto& Pair:Inventory.Loads){const auto P=Pair.Value.CenterM;for(double X:{-.55,0.,.55})for(double Y:{-.55,0.,.55})Graph.Clearance.Obstacles.Add(FVector2D(P.X+X,P.Y+Y));}
     Graph.Clearance.Map=Survey;Graph.Clearance.Spec.Bounds=FBox2D(FVector2D(-39,-11),FVector2D(99,49));Graph.Clearance.Spec.Front=2.05;Graph.Clearance.Spec.Rear=.8;Graph.Clearance.Spec.HalfWidth=.65;Graph.Clearance.Spec.Margin=.15;
     if(Inventory.Slots.Num()!=256||LoadOrder.Num()!=35||Survey.Num()<12){Error=TEXT("Invalid campus record counts");return false;}return true;
@@ -71,9 +88,21 @@ void ACampusOperations::BeginPlay()
     if(Floors.Num()!=3){Error=TEXT("Campus needs exactly three shared physical floor slabs; rebuild campus map");UE_LOG(LogTemp,Error,TEXT("CAMPUS_INIT %s"),*Error);if(Validation)FinishValidation(false,Error);return;}
     if(Validation&&(TestCase==TEXT("handling")||TestCase==TEXT("vision")))Inventory.Loads[TEXT("PICK-01")].CenterM=FVector(10,18,0);
     if(Validation&&(TestCase==TEXT("inventory")||TestCase==TEXT("rackvision")))Inventory.Loads[TEXT("PICK-01")].CenterM=Inventory.Slots[TEXT("S01-B1-S-L2-1")].CenterM;
-    if(FleetTest&&(TestCase==TEXT("transfer")||TestCase==TEXT("upper")||TestCase==TEXT("board_cycle"))){Inventory.Loads[TEXT("PICK-01")].CenterM=FVector(26.75,6.2,0);KnownStations[TEXT("PICK-01")]=FVector(26.75,6.2,0);ParkingStartM[0]=FVector(23.65,6.2,0);HighTier=TestCase==TEXT("upper");}
+    if(FleetTest&&(TestCase==TEXT("transfer")||TestCase==TEXT("upper")||TestCase==TEXT("track_recovery")||TestCase==TEXT("board_cycle"))){Inventory.Loads[TEXT("PICK-01")].CenterM=FVector(26.75,6.2,0);KnownStations[TEXT("PICK-01")]=FVector(26.75,6.2,0);ParkingStartM[0]=FVector(23.65,6.2,0);HighTier=TestCase==TEXT("upper");}
     if(FleetTest&&TestCase==TEXT("board_cycle")){Inventory.Loads[TEXT("PICK-02")].CenterM=FVector(26.75,4.8,0);KnownStations[TEXT("PICK-02")]=FVector(26.75,4.8,0);}
+    if(FleetTest&&TestCase==TEXT("ops_active_profile"))
+    {
+        // Start in three separate surveyed pickup approaches. The ordinary web
+        // queue, protective fields and measured pickup controller stay enabled.
+        for(int I=0;I<3;++I)
+        {
+            const FVector Pickup(26.75+17.*I,6.2,0);
+            ParkingStartM[I]=Pickup-FVector(3.1,0,0);
+            Inventory.Loads[LoadOrder[I]].CenterM=KnownStations[LoadOrder[I]]=Pickup;
+        }
+    }
     if(FleetTest&&TestCase==TEXT("rack_transfer"))ParkingStartM[0]=FVector(26.75,8,0);
+    if(FleetTest&&TestCase==TEXT("rack_height_recheck"))ParkingStartM[0]=FVector(26.75,16,0);
     if(FleetTest&&TestCase.StartsWith(TEXT("ops_parallel")))for(int I=0;I<3;++I){const double Y=I==0?8.:I==1?16.:39.;ParkingStartM[I]=FVector(-20,Y,0);Inventory.Loads[LoadOrder[I]].CenterM=FVector(-10,Y,0);KnownStations[LoadOrder[I]]=FVector(-10,Y,0);}
     if(FleetTest&&TestCase==TEXT("ops_cross")){ParkingStartM[0]=FVector(-24,10,0);ParkingStartM[1]=FVector(-16,5,0);Inventory.Loads[LoadOrder[0]].CenterM=KnownStations[LoadOrder[0]]=FVector(-6,10,0);Inventory.Loads[LoadOrder[1]].CenterM=KnownStations[LoadOrder[1]]=FVector(-12.9,23,0);}
     if(FleetTest&&TestCase==TEXT("ops_six"))InitialVehicles=6;
@@ -82,6 +111,7 @@ void ACampusOperations::BeginPlay()
     {
         const FString Id=FString::Printf(TEXT("AGV-%02d"),I+1),Load=LoadOrder[I];auto* P=ActivateLoad(Load);Inventory.Reserve(Load,Id);
         FVector Bay=ParkingStartM[I]*100;double Yaw=0;
+        if(FleetTest&&TestCase==TEXT("rack_height_recheck")&&I==0)Yaw=-90;
         if(Validation&&(TestCase==TEXT("handling")||TestCase==TEXT("vision"))&&I==0){Yaw=EntryYaw;Bay=FVector(1000,1800,0)-FRotator(0,Yaw,0).RotateVector(FVector(TestCase==TEXT("vision")?270.:260.,0,0));}
         if(Validation&&TestCase==TEXT("rackvision")&&I==0){Yaw=90;EntryYaw=90;Bay=Inventory.Loads[TEXT("PICK-01")].CenterM*100-FVector(0,270,195);}
         const FTransform Spawn(FRotator(0,Yaw,0),Bay);

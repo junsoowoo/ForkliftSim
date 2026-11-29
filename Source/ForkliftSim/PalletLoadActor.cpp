@@ -1,4 +1,6 @@
 #include "PalletLoadActor.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "StabilityLab.h"
 #include "Vehicle3DHelpers.h"
 #include "Engine/StaticMeshActor.h"
@@ -97,24 +99,54 @@ APalletLoadActor::APalletLoadActor()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube")); Deck->SetStaticMesh(Cube.Object);
     Strap=CreateDefaultSubobject<UPhysicsConstraintComponent>(TEXT("CargoStrap"));
 }
+bool FPayloadSettings::CampusDeckProxy(FBox& Bounds,double& GridVolume) const
+{
+    Bounds=FBox(ForceInit);GridVolume=0.;
+    if(!bFourWay||CampusDeckGrid.Num()!=30)return false;
+    FVector FirstMoment=FVector::ZeroVector;
+    for(int I:CampusDeckGrid)
+    {
+        if(I<=0||!BoardSizesM.IsValidIndex(I)||!BoardCentersM.IsValidIndex(I))return false;
+        const FVector D=BoardSizesM[I],C=BoardCentersM[I];
+        if(!FMath::IsNearlyEqual(C.Z,.111,1e-6)||!FMath::IsNearlyEqual(D.Z,.018,1e-6)||
+            !FMath::IsNearlyEqual(FMath::Max(D.X,D.Y),1.04,1e-6)||!FMath::IsNearlyEqual(FMath::Min(D.X,D.Y),.012,1e-6))return false;
+        const double V=D.X*D.Y*D.Z;
+        GridVolume+=V;FirstMoment+=C*V;
+        Bounds+=C-D*.5;Bounds+=C+D*.5;
+    }
+    return Bounds.GetSize().Equals(FVector(1.04,1.04,.018),1e-6)&&
+        Bounds.GetCenter().Equals(FirstMoment/GridVolume,1e-6)&&Bounds.Min.Z>=HoleHeightM+.01;
+}
 void APalletLoadActor::Configure(const FPayloadSettings& S)
 {
     LastRackSupportS=LastVehicleSupportS=-1;LastRackImpulseNs=0;
+    int ContactPartCount=S.BoardSizesM.Num();
+    bool UsedDeckProxy=false;
     auto Mat=[&](double Mu) { auto* M=Vehicle3D::Material(this,Mu); M->SleepLinearVelocityThreshold=0; M->SleepAngularVelocityThreshold=0; M->SleepCounterThreshold=MAX_int32; return M; };
     auto ContactMat=[&](double StaticMu,double DynamicMu) { auto* M=Mat(DynamicMu); M->StaticFriction=StaticMu; return M; };
     const FVector P=GetActorLocation();const FQuat Orientation=GetActorQuat();
     if(S.bWarehouseAssets)
     {
         double Volume=0;for(const FVector& D:S.BoardSizesM)Volume+=D.X*D.Y*D.Z;
+        FBox DeckProxy;
+        double GridVolume=0.;
+        static const bool ReferenceDeck=FParse::Param(FCommandLine::Get(),TEXT("CampusReferenceDeck"));
+        UsedDeckProxy=!ReferenceDeck&&S.CampusDeckProxy(DeckProxy,GridVolume);
         const FVector First=S.BoardSizesM[0];
         Deck->SetWorldScale3D(First);Vehicle3D::Dynamic(Deck,S.PalletMassKg*First.X*First.Y*First.Z/Volume);
         Deck->SetLinearDamping(0);Deck->SetAngularDamping(0);
         Deck->SetPhysMaterialOverride(ContactMat(S.PalletTopStaticMu,S.PalletTopDynamicMu));
         for(int I=1;I<S.BoardSizesM.Num();++I)
         {
-            const FVector D=S.BoardSizesM[I];
-            auto* B=Vehicle3D::Box(this,Deck,P+Orientation.RotateVector((S.BoardCentersM[I]-S.PalletDatumM)*100),D,S.PalletMassKg*D.X*D.Y*D.Z/Volume,FLinearColor(.4,.2,.06),Orientation);
-            const double Z=S.BoardCentersM[I].Z;
+            FVector D=S.BoardSizesM[I],Center=S.BoardCentersM[I];
+            double PartVolume=D.X*D.Y*D.Z;
+            if(UsedDeckProxy&&S.CampusDeckGrid.Contains(I))
+            {
+                if(I!=S.CampusDeckGrid[0]){--ContactPartCount;continue;}
+                Center=DeckProxy.GetCenter();D=DeckProxy.GetSize();PartVolume=GridVolume;
+            }
+            auto* B=Vehicle3D::Box(this,Deck,P+Orientation.RotateVector((Center-S.PalletDatumM)*100),D,S.PalletMassKg*PartVolume/Volume,FLinearColor(.4,.2,.06),Orientation);
+            const double Z=Center.Z;
             B->SetPhysMaterialOverride((S.bFourWay?Z>.09:Z>.118)?ContactMat(S.PalletTopStaticMu,S.PalletTopDynamicMu):Mat(S.CargoMu));
         }
         Deck->BodyInstance.UpdateMassProperties();
@@ -162,7 +194,10 @@ void APalletLoadActor::Configure(const FPayloadSettings& S)
         };
         Present(this,Deck,S.PalletMeshPath,-S.PalletDatumM);
         Present(Cargo,Body,S.CargoMeshPath,-S.CargoBoundsMinM-FVector(S.CargoLengthM,S.CargoWidthM,S.CargoHeightM)*.5);
-        UE_LOG(LogTemp,Display,TEXT("WAREHOUSE_PAYLOAD boards=%d pallet_kg=%.3f cargo_kg=%.3f secured=0"),S.BoardSizesM.Num(),Deck->GetMass(),Body->GetMass());
+        const FVector Com=Orientation.UnrotateVector(Deck->GetCenterOfMass()-P)/100.+S.PalletDatumM;
+        const FVector Inertia=Deck->GetInertiaTensor()/10000.;
+        UE_LOG(LogTemp,Display,TEXT("WAREHOUSE_PAYLOAD boards=%d pallet_kg=%.3f cargo_kg=%.3f secured=0 deck_proxy=%d com_m=%s inertia_kgm2=%s"),
+            ContactPartCount,Deck->GetMass(),Body->GetMass(),UsedDeckProxy,*Com.ToString(),*Inertia.ToString());
     }
     if(S.bFourWay)
     {

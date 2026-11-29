@@ -26,6 +26,14 @@ bool FCampusDockBeam::RunTest(const FString&)
  TestTrue(TEXT("Free beam end outside upright allowance remains associated"),M.TargetPoint(FVector2D(2.13,-.66)));
  TestFalse(TEXT("Unknown geometry outside beam plane stays protected"),M.TargetPoint(FVector2D(1.6,0)));
  M.Last.Height=.35;TestFalse(TEXT("Low fork cannot ignore beam"),M.TargetPoint(FVector2D(2.13,0)));
+ M.Place=false;M.State=TEXT("insert");M.HeightRechecks=1;M.Tier=.35;M.Last.Height=.359;
+ M.Last.TargetLocked=M.Last.Camera=M.Last.Geometry=M.Last.Aligned=true;M.Last.Z=.002;M.Last.Depth[0]=M.Last.Depth[1]=-.8;
+ TestTrue(TEXT("Confirmed low opening above surveyed shelf is usable below the generic 360 mm threshold"),M.TargetPoint(FVector2D(2.13,0)));
+ TestFalse(TEXT("Rechecked beam still cannot exempt uprights"),M.TargetPoint(FVector2D(2.13,-.7)));
+ M.State=TEXT("pick_lift");M.Last.TargetLocked=false;
+ TestFalse(TEXT("Unverified transition cannot exempt the shelf"),M.TargetPoint(FVector2D(2.13,0)));
+ M.FullSeen=true;TestTrue(TEXT("Confirmed insertion retains shelf clearance while the stopped fork begins lifting"),M.TargetPoint(FVector2D(2.13,0)));
+ M.Last.Height=.355;TestFalse(TEXT("No beam exemption below the measured margin"),M.TargetPoint(FVector2D(2.13,0)));
  M.Last.Height=.5;M.Last.Pose.X=-1.27;TestFalse(TEXT("Wheel stopping region cannot ignore beam"),M.TargetPoint(FVector2D(.60,0)));return true;
 }
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCampusGroundSpeed,"Forklift.CampusFleet.ScanVelocityFrameAndFreshness",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
@@ -42,4 +50,30 @@ bool FCampusDockStoppingDistance::RunTest(const FString&)
  const auto D=CampusFleet::DockingStopOffset(FVector2D(.12,0));TestTrue(TEXT("0.3 s travel plus braking at 0.5 m/s2"),FMath::Abs(D.X-(.12*.3+.12*.12/(2*.5)))<1e-9&&D.Y==0);
  const auto R=CampusFleet::DockingStopOffset(FVector2D(-.12,0));TestTrue(TEXT("Reverse extends the rear only"),R.X<0&&R.Y==0);
  TestTrue(TEXT("Higher speed requires a longer swept stop"),CampusFleet::DockingStopOffset(FVector2D(.2,0)).Size()>D.Size());return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCampusPortalApproach,"Forklift.CampusFleet.PortalApproachAndStoppedOccupancy",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FCampusPortalApproach::RunTest(const FString&)
+{
+    CampusFleet::FGraph Graph;Graph.Clearance.Spec.Bounds=FBox2D(FVector2D(-20,0),FVector2D(20,24));
+    Graph.Portals.Add(FVector2D(0,12));
+    Graph.Nodes={{TEXT("outside"),FVector2D(-4.1,12)},{TEXT("inside"),FVector2D(4.1,12)}};
+    Graph.Edges={{0,1,8}};
+    const FVector2D Start(-10,12),Goal(3.9,4.9);
+    TestFalse(TEXT("Original diagonal through the throat rejected"),Graph.AllowsPortalLeg(FVector2D(0,12),Goal));
+    TestFalse(TEXT("Detour cannot leave the throat on a different heading"),Graph.AllowsPortalLeg(FVector2D(2,12),FVector2D(4.1,11.6)));
+    const auto In=Graph.Plan(Start,Goal),Out=Graph.Plan(Goal,Start);
+    TestTrue(TEXT("Both directions stage inside before changing lateral position"),In.Valid&&Out.Valid&&
+        In.Points.Contains(Graph.Nodes[1].P)&&Out.Points.Contains(Graph.Nodes[1].P));
+    CampusFleet::FTraffic Traffic;Traffic.Sections=true;
+    Traffic.Observe(TEXT("parked"),FVector2D(0,0),false,0);
+    TestFalse(TEXT("Never-localized peer still prevents dispatch"),Traffic.Acquire(TEXT("peer"),{FVector2D(12,8),FVector2D(17,8)},0));
+    Traffic.Observe(TEXT("parked"),FVector2D(0,0),true,1);
+    TestTrue(TEXT("Moving reservation protects intended corridor"),Traffic.Acquire(TEXT("parked"),{FVector2D(0,0),FVector2D(14,0)},1));
+    TestFalse(TEXT("Peer cannot cross claimed corridor"),Traffic.Acquire(TEXT("peer"),{FVector2D(12,-6),FVector2D(12,6)},1));
+    Traffic.RetainStoppedFootprint(TEXT("parked"));
+    Traffic.Observe(TEXT("parked"),FVector2D(50,50),false,2);
+    TestFalse(TEXT("Last verified stop footprint remains reserved even if pose then goes stale"),Traffic.Acquire(TEXT("other"),{FVector2D(0,-7),FVector2D(0,7)},2));
+    TestTrue(TEXT("Disjoint peer can proceed beyond confirmed stop footprint"),Traffic.Acquire(TEXT("peer"),{FVector2D(12,-6),FVector2D(12,6)},2));
+    return true;
 }
