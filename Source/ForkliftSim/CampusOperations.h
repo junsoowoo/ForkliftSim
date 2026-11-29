@@ -28,6 +28,7 @@ public:
     CampusFleet::FGraph Graph;CampusFleet::FTraffic Traffic;TMap<FString,CampusFleet::FJob> Jobs;
     TMap<FString,FVector> SlotApproaches;TMap<FString,double> SlotYaws;
     TMap<FString,FVector> KnownStations;TMap<FString,FVector2D> SlotBeamSides;
+    TMap<FString,FString> PreferredStorageRacks;
     bool HighTier=false,FleetTest=false;int JobNumber=0;double NextFleetWeb=0;
     TSharedPtr<class FWebTelemetryPublisher,ESPMode::ThreadSafe> FleetWeb;
     CampusFleet::FJob* Job(const FString& Vehicle){return Jobs.Find(Vehicle);}

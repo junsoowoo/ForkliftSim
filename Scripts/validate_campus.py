@@ -11,8 +11,14 @@ def main():
  b=d['indoor_bounds_m'];check('Clear indoor area is 5000 m2',(b[2]-b[0])*(b[3]-b[1])==5000)
  check('One floor and 3 initial displays, 8 parking bays',d['floors_built']==1 and d['initial_vehicles']==3 and len(d['parking'])==8 and sum(x['initial_display'] for x in d['parking'])==3)
  check('Parking contained and separated',all(inside(x['bounds_m'],d['outdoor_bounds_m']) for x in d['parking']) and all(not overlap(x['bounds_m'],y['bounds_m']) for i,x in enumerate(d['parking']) for y in d['parking'][i+1:]))
- check('Eight separated rack islands',len(d['racks'])==8 and all(inside(x['bounds_m'],b) for x in d['racks']) and all(not overlap(x['bounds_m'],y['bounds_m']) for i,x in enumerate(d['racks']) for y in d['racks'][i+1:]))
- check('256 unique two-tier slot IDs',len(d['slots'])==len({s['id'] for s in d['slots']})==256 and {s['tier'] for s in d['slots']}=={1,2})
+ outdoor=d['outdoor_bounds_m'];storage=[s for s in d['slots'] if not s['source_only']];sources=[s for s in d['slots'] if s['source_only']]
+ check('Eight indoor and three outdoor rack islands',sum(not r['source_only'] for r in d['racks'])==8 and sum(r['source_only'] for r in d['racks'])==3 and all(inside(r['bounds_m'],outdoor if r['source_only'] else b) for r in d['racks']) and all(not overlap(x['bounds_m'],y['bounds_m']) for i,x in enumerate(d['racks']) for y in d['racks'][i+1:]))
+ check('256 empty indoor slots and 96 dedicated outdoor slots',len(storage)==256 and len(sources)==96 and len({s['id'] for s in d['slots']})==len(d['slots']) and not any(s['initial_visual_stock'] for s in storage))
+ check('Outdoor stock is spread evenly across both tiers',all(sum(s['initial_visual_stock'] and s['rack_id']==r['id'] and s['tier']==tier for s in sources)==8 for r in d['racks'] if r['source_only'] for tier in (1,2)))
+ starts=d['parking'][:d['initial_vehicles']];picks=d['stations'];lanes=[s['center_m'][1] for s in picks]
+ check('Three separate outdoor floor pickup lanes aligned with their parking bays',len(starts)==len(picks)==3 and all(outdoor[0]<p['center_m'][0]<outdoor[2] and p['center_m'][1]==s['center_m'][1] for s,p in zip(starts,picks)) and all(abs(a-z)>4.6 for i,a in enumerate(lanes) for z in lanes[i+1:]))
+ portals=d['portals'];targets={p['preferred_storage_rack'] for p in picks}
+ check('Three separate vehicle doors and preferred indoor drop zones',len(portals)==3 and all(abs(a['y_m']-z['y_m'])>8 for i,a in enumerate(portals) for z in portals[i+1:]) and len(targets)==3 and targets<={r['id'] for r in d['racks'] if not r['source_only']})
  racks={r['id']:r for r in d['racks']}
  check('Slot pallet footprint contained',all(inside([s['center_m'][0]-.55,s['center_m'][1]-.55,s['center_m'][0]+.55,s['center_m'][1]+.55],racks[s['rack_id']]['bounds_m']) for s in d['slots']))
  check('Approaches outside rack bodies',all(not any(r['bounds_m'][0]<=s['approach_m'][0]<=r['bounds_m'][2] and r['bounds_m'][1]<=s['approach_m'][1]<=r['bounds_m'][3] for r in d['racks']) for s in d['slots']))
@@ -34,6 +40,6 @@ def main():
     c,s=part['center_m'],part['size_m'];intersects_z=c[2]-s[2]/2<.07 and c[2]+s[2]/2>.02;intersects_side=c[side]-s[side]/2<centre+.06 and c[side]+s[side]/2>centre-.06
     clear &= not(intersects_z and intersects_side)
  check('Assumed box geometry has four-direction tine corridors',clear)
- report={'date':'2026-11-12','pass':True,'checks':checks,'indoor_m2':5000,'parking_bays':8,'rack_slots':256,'minimum_rack_end_gap_m':4.88,'scope':'Authored layout, assumed pallet prism geometry and reserved graph only. Not forklift motion, multi-vehicle throughput, load rating, charging or four-way sensing qualification.'}
+ report={'pass':True,'checks':checks,'indoor_m2':5000,'parking_bays':8,'indoor_storage_slots':len(storage),'outdoor_source_slots':len(sources),'outdoor_rack_loads':sum(s['initial_visual_stock'] for s in sources),'floor_pickups':len(picks),'minimum_indoor_rack_end_gap_m':4.88,'scope':'Authored layout, pallet geometry and route graph structure.'}
  out=ROOT/'Saved/Validation/Campus/LayoutChecks.json';out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8');print(json.dumps(report))
 if __name__=='__main__':main()

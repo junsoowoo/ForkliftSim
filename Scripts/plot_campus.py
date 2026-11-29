@@ -13,8 +13,11 @@ for z in d['zones']:
 for p in d['parking']:
  x0,y0,x1,y1=p['bounds_m'];ax.add_patch(Rectangle((x0,y0),x1-x0,y1-y0,facecolor='#488a9e' if p['initial_display'] else '#b6c6ca',edgecolor='white'));ax.text((x0+x1)/2,(y0+y1)/2,p['id']+('  AGV' if p['initial_display'] else '  spare'),ha='center',va='center',fontsize=7)
 for r in d['racks']:
- x0,y0,x1,y1=r['bounds_m'];ax.add_patch(Rectangle((x0,y0),x1-x0,y1-y0,color='#4c6b79'));ax.text((x0+x1)/2,y1+1.3,r['id']+' / 32 slots',ha='center',fontsize=8)
+ x0,y0,x1,y1=r['bounds_m'];ax.add_patch(Rectangle((x0,y0),x1-x0,y1-y0,color='#b47832' if r['source_only'] else '#4c6b79'));ax.text((x0+x1)/2,y1+1.3,r['id']+(' / 2 levels' if r['source_only'] else ' / 32 slots'),ha='center',fontsize=8)
  for i in range(1,4):ax.plot([x0+3*i]*2,[y0,y1],color='white',lw=.6)
-for y,name in [(12,'IN'),(38,'OUT')]:ax.plot([0,0],[y-4,y+4],color='#edf0e9',lw=5);ax.annotate(name,xy=(0,y),xytext=(-10,y),arrowprops={'arrowstyle':'->' if name=='IN' else '<-','color':'#356b7c'},va='center',ha='center',fontsize=9)
-ax.text(56,25,'6 m MAIN TRANSFER SPINE',ha='center',va='center',fontsize=11,color='#425b48');ax.text(-19,25,'YARD\n2,000 m²\n+ access road',ha='center',va='center',fontsize=9,color='#344b52');ax.text(50,54,'F1 INTERIOR  100 × 50 m = 5,000 m²',ha='center',fontsize=15,weight='bold');ax.text(50,-8,'GREEN PERIMETER: PEDESTRIAN ROUTE | 8 rack islands × 32 slots = 256 slots',ha='center',fontsize=9)
+for p in d['stations']:
+ x,y,_=p['center_m'];ax.add_patch(Rectangle((x-.55,y-.55),1.1,1.1,color='#9e5b27'));ax.annotate(p['id'],xy=(x-1,y),xytext=(-28,y),ha='left',va='center',fontsize=7,arrowprops={'arrowstyle':'->','color':'#734a21'} )
+for portal in d['portals']:
+ y=portal['y_m'];ax.plot([0,0],[y-4,y+4],color='#edf0e9',lw=5);ax.annotate(portal['name'],xy=(0,y),xytext=(-10,y),arrowprops={'arrowstyle':'<->','color':'#356b7c'},va='center',ha='center',fontsize=9)
+ax.text(56,25,'6 m MAIN TRANSFER SPINE',ha='center',va='center',fontsize=11,color='#425b48');ax.text(-20,54,'YARD  2,000 m²',ha='center',fontsize=13,weight='bold',color='#344b52');ax.text(50,54,'F1 INTERIOR  100 × 50 m = 5,000 m²',ha='center',fontsize=15,weight='bold');ax.text(-20,-8,'48 rack loads + 3 floor pickups',ha='center',fontsize=9);ax.text(50,-8,'256 indoor storage slots, initially empty',ha='center',fontsize=9)
 ax.set(xlim=(-42,103),ylim=(-14,57),xlabel='Metres / X',ylabel='Metres / Y');ax.set_aspect('equal');ax.grid(alpha=.12);fig.suptitle('ForkliftSim | initial 3 AGVs, 8 reserved bays | one floor, upper-floor cores reserved',fontsize=13);(ROOT/'Docs').mkdir(exist_ok=True);fig.savefig(ROOT/'Docs/WarehouseCampusPlan.png',dpi=170);plt.close(fig)

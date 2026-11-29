@@ -11,6 +11,20 @@ void ACampusOperations::OperationsValidation(float Dt)
 {
  if(TestStage==99||!Active())return;auto* V=Active();
  auto Finish=[&](bool Pass,const FString& Why){SaveTasks();auto J=TasksTelemetry();J->SetBoolField(TEXT("pass"),Pass);J->SetStringField(TEXT("case"),TestCase);J->SetStringField(TEXT("reason"),Why);J->SetNumberField(TEXT("observed_game_fps"),V->GameFPS());J->SetNumberField(TEXT("sim_wall_ratio"),V->ProgressRatio());J->SetStringField(TEXT("scope"),TEXT("Native physical rigs, actual sensor velocity, integrated motor/pump energy. Initialization-only routing and near-threshold SOC fixtures; no position or task-completion teleport."));FString T;FJsonSerializer::Serialize(J,TJsonWriterFactory<>::Create(&T));const FString Folder=FPaths::ProjectSavedDir()/TEXT("Validation/Operations");IFileManager::Get().MakeDirectory(*Folder,true);FFileHelper::SaveStringToFile(T,*(Folder/(TestCase+TEXT(".json"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);UE_LOG(LogTemp,Display,TEXT("OPERATIONS %s case=%s reason=%s"),Pass?TEXT("PASS"):TEXT("FAIL"),*TestCase,*Why);TestStage=99;FGenericPlatformMisc::RequestExitWithStatus(false,Pass?0:1);};
+ if(TestCase==TEXT("ops_outdoor_dispatch"))
+ {
+  if(TestStage==0&&Age>3){QueueAll();TestStage=1;}
+  int Assigned=0,Moved=0,Picked=0,Deposited=0;
+  for(const auto& T:TaskBoard.Tasks)
+  {
+   Assigned+=T.Assigned>=0;Moved+=T.Distance>1;const auto* J=Job(T.Vehicle);
+   Picked+=J&&J->PickupReceipt;Deposited+=J&&J->DropoffReceipt;
+   if(J&&J->Held()){Finish(false,T.Vehicle+TEXT(": ")+J->Reason);return;}
+  }
+  if(PeakMoving==3&&Moved==3&&Picked==3&&Deposited==3){Finish(true,TEXT("three default vehicles move concurrently and all three transfer their outdoor pickup to indoor shelving"));return;}
+  if(Age>360)Finish(false,FString::Printf(TEXT("outdoor dispatch timeout: assigned=%d moved=%d picked=%d deposited=%d peak=%d"),Assigned,Moved,Picked,Deposited,PeakMoving));
+  return;
+ }
  if(TestStage==0&&Age>3)
  {
   StartPosition=V->Chassis->GetActorLocation();TArray<WarehouseTasks::FRequest> R;int Count=TestCase==TEXT("ops_six")?6:TestCase==TEXT("ops_cross")?2:TestCase.StartsWith(TEXT("ops_parallel"))?3:1;

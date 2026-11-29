@@ -8,7 +8,7 @@ materials={}
 for name,color in palette.items():
  path='/Game/Campus/Materials/M_'+name
  if unreal.EditorAssetLibrary.does_asset_exist(path):
-  m=unreal.load_asset(path);unreal.MaterialEditingLibrary.set_material_usage(m,unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES);unreal.MaterialEditingLibrary.recompile_material(m);unreal.EditorAssetLibrary.save_loaded_asset(m);materials[name]=m;continue
+  materials[name]=unreal.load_asset(path);continue
  m=unreal.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else tools.create_asset('M_'+name,'/Game/Campus/Materials',unreal.Material,unreal.MaterialFactoryNew())
  unreal.MaterialEditingLibrary.delete_all_material_expressions(m)
  e=unreal.MaterialEditingLibrary.create_material_expression(m,unreal.MaterialExpressionConstant3Vector,-180,0);e.set_editor_property('constant',unreal.LinearColor(*color));unreal.MaterialEditingLibrary.connect_material_property(e,'',unreal.MaterialProperty.MP_BASE_COLOR)
@@ -34,7 +34,9 @@ def mesh(path):
    material=sm.get_editor_property('material_interface')
    while material and not isinstance(material,unreal.Material):material=material.get_editor_property('parent')
    if material and str(material.get_path_name()).startswith('/Game/') and str(material.get_path_name()) not in checked_materials:
-    unreal.MaterialEditingLibrary.set_material_usage(material,unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES);unreal.MaterialEditingLibrary.recompile_material(material);unreal.EditorAssetLibrary.save_loaded_asset(material);checked_materials.add(str(material.get_path_name()))
+    if not material.get_editor_property('used_with_instanced_static_meshes'):
+     unreal.MaterialEditingLibrary.set_material_usage(material,unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES);unreal.MaterialEditingLibrary.recompile_material(material);unreal.EditorAssetLibrary.save_loaded_asset(material)
+    checked_materials.add(str(material.get_path_name()))
   meshes[path]=m
  return meshes[path]
 def fit(path,center,size,color=None,yaw=0,blocking=False,invisible=False,roof_group=False,record_id=""):
@@ -65,7 +67,7 @@ arrow([-23,-6],90);arrow([-18,-6],-90)
 paint([-39,1,-1,3],'Green');paint([.4,.6,99.6,2.2],'Green');paint([.4,47.8,99.6,49.4],'Green')
 for z in data['zones']:
  paint(z['bounds_m'],z['color']);rect(z['bounds_m'],'White');x0,y0,x1,y1=z['bounds_m'];text(z['name'],[x0+.3,y0+.35,.035],.35,floor=True)
-for x in [-26,-16]:line((x,0),(x,50),'White',.12)
+for x in [-26,-17]:line((x,0),(x,50),'White',.12)
 for y in range(2,49,6):line((-21,y),(-21,y+2),'White',.1)
 for y in [8,20,32,44]:arrow([-23,y],90);arrow([-18,y],-90)
 for bay in data['parking']:
@@ -77,19 +79,22 @@ for x in [14,22,92]:line((x,3),(x,47),'Yellow',.12)
 for x in [40.5,57.5,74.5]:
  for y0,y1 in [(3,22),(28,47)]:line((x-2.5,y0),(x-2.5,y1),'White');line((x+2.5,y0),(x+2.5,y1),'White')
 for x in [28,48,68,88]:arrow([x,23.5],0);arrow([x,26.5],180)
-for x in [-12,-6,4,10]:arrow([x,12],0);arrow([x,38],180)
-for y in [11,12,13]:paint([-3,y-.14,3,y+.14],'White')
-for y in [37,38,39]:paint([-3,y-.14,3,y+.14],'White')
-# Perimeter walls are split at two 8 m vehicle portals and pedestrian exits.
+for portal in data['portals']:
+ y=portal['y_m']
+ for x in [-12,-6,4,10]:arrow([x,y],180 if y==38 else 0)
+ for bar in [y-1,y,y+1]:paint([-3,bar-.14,3,bar+.14],'White')
+# Perimeter walls are split at 8 m vehicle portals and pedestrian exits.
 def wallbox(c,size):
  if size[0]<size[1]:fit(wall,c,[size[1],size[0],size[2]],yaw=90)
  else:fit(wall,c,size)
  solid(c,size,visible=False)
-for y0,y1 in [(0,2),(3.2,8),(16,34),(42,50)]:wallbox([-.1,(y0+y1)/2,3],[.2,y1-y0,6])
+stops=[(2,3.2)]+[(p['y_m']-4,p['y_m']+4) for p in data['portals']]
+for (_,y0),(y1,_) in zip([(0,0)]+stops,stops+[(50,50)]):wallbox([-.1,(y0+y1)/2,3],[.2,y1-y0,6])
 for y0,y1 in [(0,2),(3.2,46.8),(48,50)]:wallbox([100.1,(y0+y1)/2,3],[.2,y1-y0,6])
 for x in range(0,100,4):
  wallbox([x+2,-.1,3],[4,.2,6]);wallbox([x+2,50.1,3],[4,.2,6])
-for y0,y1 in [(8,16),(34,42)]:wallbox([-.1,(y0+y1)/2,5.1],[.2,y1-y0,1.8]);text('ENTRY' if y0==8 else 'EXIT',[-.24,y1-1,4.55],.7,180,color='Yellow')
+for portal in data['portals']:
+ y=portal['y_m'];wallbox([-.1,y,5.1],[.2,8,1.8]);text(portal['name'],[-.24,y+3,4.55],.7,180,color='Yellow')
 for x in [0,100]:
  for y in [2,46.8] if x==100 else [2]:wallbox([x,(y+.6),5],[.2,1.2,2])
 for y in [0,50]:
@@ -107,14 +112,14 @@ for rack in data['racks']:
    x=x0+bay*3+1.5
    for y in [y0,yc,y1]:fit(beam,[x,y,h-.1],[2.9,.065,.2]);solid([x,y,h-.1],[2.9,.065,.2],visible=False)
    for side in [-1,1]:solid([x,yc+side*.7,h-.035],[2.85,1.3,.07],'Steel')
- text(rack['id'],[(x0+x1)/2,y1+.02,3.1],.45,90 if yc<25 else -90,color='Yellow')
+ label=('OUTDOOR STOCK / ' if rack['source_only'] else '')+rack['id']
+ text(label,[(x0+x1)/2,y1+.02,3.1],.45,90 if yc<25 else -90,color='Yellow')
 for slot in data['slots']:
  if slot['initial_visual_stock']:
   x,y,z=slot['center_m'];rid='LOAD-'+slot['id'];fit(pallet,[x,y,z+.06],[1.1,1.1,.12],record_id=rid);fit(boxmesh,[x,y,z+.12+.38],[.85,.85,.76],record_id=rid);solid([x,y,z+.44],[1.1,1.1,.88],visible=False,record_id=rid)
 for station in data['stations']:
- x,y,z=station['center_m'];fit(pallet,[x,y,.06],[1.1,1.1,.12],record_id=station['id']);rect([x-.65,y-.55,x+.65,y+.55],'White')
-for x in [43.5,46,48.5]:
- for i in range(4):fit(pallet,[x,4.5,.06+i*.12],[1.1,1.1,.12])
+ x,y,z=station['center_m'];rid=station['id'];fit(pallet,[x,y,.06],[1.1,1.1,.12],record_id=rid);fit(boxmesh,[x,y,.5],[.85,.85,.76],record_id=rid);solid([x,y,.44],[1.1,1.1,.88],visible=False,record_id=rid)
+ rect([x-1.1,y-1.1,x+1.1,y+1.1],'White');text(rid,[x-1,y-1.05,.035],.28,floor=True);arrow([x-6,y],0)
 # Visible reserved vertical cores. These are not working lifts or an engineered upper floor.
 for bounds in [[2,42,8,49],[9,42,13,49]]:
  x0,y0,x1,y1=bounds
@@ -133,10 +138,13 @@ for bay in data['parking'][:3]:
  for dx in [-.469,.469]:
   for dy in [-.35,.35]:fit('/Engine/BasicShapes/Sphere',[x+dx,y+dy,.15],[.30,.16,.30],'Dark',yaw=0,record_id='DISPLAY-AGV-'+bay['id'][1:])
 # Authored localization references outside the parking exit lines.
-for y in [2,8,14,20,26,32,38,44]:solid([-27,y,.6],[.35,.35,1.2],'Orange')
+for y in [2,8,14,20,26,32,38,44]:solid([-29,y,.6],[.35,.35,1.2],'Orange')
+# Rearward reference faces remain visible during withdrawal from the central rack apron.
+solid([44.5,19.15,.45],[1.05,.35,.9],'Orange');solid([47,19.55,.45],[.35,.95,.9],'Orange')
 # Roadside bumpers and recovery bay markers remain clear of portals.
-for y in [7.4,16.6,33.4,42.6]:solid([.5,y,.5],[.18,.18,1],'Yellow')
-text('5,000 m2 / F1',[-.25,26,4.5],.7,180,color='White');text('8 BAYS / 3 INITIAL AGVs',[-27,49,.035],.5,floor=True);text('PEDESTRIAN',[28,1.2,.035],.4,floor=True)
+for portal in data['portals']:
+ for side in [-1,1]:solid([.5,portal['y_m']+side*4.6,.5],[.18,.18,1],'Yellow')
+text('5,000 m2 / F1',[-.25,20,4.5],.7,180,color='White');text('8 BAYS / 3 INITIAL AGVs',[-27,49,.035],.5,floor=True);text('PEDESTRIAN',[28,1.2,.035],.4,floor=True)
 summary=[]
 for n,(key,transforms) in enumerate(groups.items()):
  path,color,blocking,invisible,isroof=key;a=actors.spawn_actor_from_class(unreal.WarehouseMapGroup,unreal.Vector());a.set_actor_label('Campus group '+str(n)+' '+Path(path).name);a.set_editor_property('tags',['CampusOwned']+(['CampusRoof'] if isroof else []));a.set_editor_property('layout_mesh',mesh(path));a.set_editor_property('layout_material',materials[color] if color else None);a.set_editor_property('layout_transforms',transforms);a.set_editor_property('layout_record_ids',record_ids[key]);a.set_editor_property('blocking',blocking);a.set_editor_property('invisible_proxy',invisible);a.set_editor_property('cast_layout_shadow',False);a.rebuild();summary.append({'mesh':path,'material':color,'instances':len(transforms),'blocking':blocking,'invisible_proxy':invisible,'roof':isroof})
@@ -144,7 +152,7 @@ sun=actors.spawn_actor_from_class(unreal.DirectionalLight,unreal.Vector(0,0,900)
 atmosphere=actors.spawn_actor_from_class(unreal.SkyAtmosphere,unreal.Vector());atmosphere.set_editor_property("tags",["CampusOwned"])
 sky=actors.spawn_actor_from_class(unreal.SkyLight,unreal.Vector(0,0,800));sky.set_editor_property('tags',['CampusOwned']);c=sky.get_component_by_class(unreal.SkyLightComponent);c.set_mobility(unreal.ComponentMobility.MOVABLE);c.set_editor_property('source_type',unreal.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP);c.set_cubemap(unreal.load_asset('/Engine/MapTemplates/Sky/DaylightAmbientCubemap'));c.set_intensity(.65);c.set_cast_shadows(False)
 start=actors.spawn_actor_from_class(unreal.PlayerStart,unreal.Vector(1800,2500,500));start.set_editor_property('tags',['CampusOwned'])
-unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(unreal.Vector(1300,2400,550),unreal.Rotator(pitch=-3,yaw=0,roll=0))
+unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(unreal.Vector(-4700,2500,2800),unreal.Rotator(pitch=-37,yaw=0,roll=0))
 assert levels.save_current_level();report={'map':map_path,'stage':data['stage'],'indoor_area_m2':5000,'outdoor_area_m2':2000,'groups':summary,'instances':sum(x['instances'] for x in summary),'static_collision_boxes':records,'pallet_dimensions_m':[ps.x,ps.y,ps.z],'rack_slots':len(data['slots']),'parked_displays':3,'parking_capacity':8};(out/'BuiltCampus.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
 # Survey only authored static geometry intersecting the nominal scanner plane.
 # Load envelopes are excluded: inventory movement never rewrites a localization fix.

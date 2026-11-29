@@ -64,7 +64,7 @@ void AWarehouseMapController::BeginPlay()
 void AWarehouseMapController::View(int Mode)
 {
     ManualVehicle=false;if(!GetPawn())return;FVector P,T;if(PlayerCameraManager)PlayerCameraManager->SetFOV(Mode==0?65:80);
-    switch(Mode){case 1:P=FVector(-4700,-800,1800);T=FVector(-1300,2400,0);break;case 2:P=FVector(1200,2450,550);T=FVector(7200,2500,180);break;case 3:P=FVector(500,5200,1600);T=FVector(1200,3900,0);break;case 4:P=FVector(4100,1900,360);T=FVector(4700,1200,100);break;default:P=FVector(3000,-4900,9000);T=FVector(3000,2300,0);break;}
+    switch(Mode){case 1:P=FVector(-5200,2500,2800);T=FVector(-1700,2500,0);break;case 2:P=FVector(1200,2450,550);T=FVector(7200,2500,180);break;case 3:P=FVector(500,5200,1600);T=FVector(1200,3900,0);break;case 4:P=FVector(4100,1900,360);T=FVector(4700,1200,100);break;default:P=FVector(3000,-4900,9000);T=FVector(3000,2300,0);break;}
     GetPawn()->SetActorLocation(P);SetControlRotation((T-P).Rotation());
 }
 void AWarehouseMapController::Overview(){View(0);}void AWarehouseMapController::Yard(){View(1);}void AWarehouseMapController::Interior(){View(2);}void AWarehouseMapController::Service(){View(3);}
@@ -103,9 +103,9 @@ void AWarehouseMapController::PlayerTick(float Dt)
     if(!CaptureName.IsEmpty()&&Elapsed>6&&!CaptureRequested)
     {
         CaptureRequested=true;const FString Folder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Validation/Campus"));IFileManager::Get().MakeDirectory(*Folder,true);CapturePath=Folder/(TEXT("Campus-")+CaptureName+TEXT(".png"));FScreenshotRequest::RequestScreenshot(CapturePath,true,false);
-        bool GeometryPass=true;for(const FVector P:{FVector(50,25,0),FVector(-12,25,0),FVector(18,12,0),FVector(96,43,0),FVector(-20,-6,0)}){FHitResult H;GeometryPass&=GetWorld()->LineTraceSingleByChannel(H,P*100+FVector(0,0,200),P*100-FVector(0,0,100),ECC_Visibility)&&FMath::Abs(H.ImpactPoint.Z)<1;}
-        for(double Y:{12.,38.}){FHitResult H;GeometryPass&=!GetWorld()->LineTraceSingleByChannel(H,FVector(-100,Y*100,100),FVector(100,Y*100,100),ECC_Visibility);}FHitResult Wall;GeometryPass&=GetWorld()->LineTraceSingleByChannel(Wall,FVector(-100,2500,100),FVector(100,2500,100),ECC_Visibility);
-        UE_LOG(LogTemp,Display,TEXT("CAMPUS_GEOMETRY %s floors=5 vehicle_portals=2 solid_wall=1"),GeometryPass?TEXT("PASS"):TEXT("FAIL"));if(!GeometryPass){FGenericPlatformMisc::RequestExitWithStatus(false,1);return;}
+        bool GeometryPass=true;for(const FVector P:{FVector(50,25,0),FVector(-12,18,0),FVector(18,12,0),FVector(96,43,0),FVector(-20,-6,0)}){FHitResult H;GeometryPass&=GetWorld()->LineTraceSingleByChannel(H,P*100+FVector(0,0,200),P*100-FVector(0,0,100),ECC_Visibility)&&FMath::Abs(H.ImpactPoint.Z)<1;}
+        for(double Y:{12.,25.,38.}){FHitResult H;GeometryPass&=!GetWorld()->LineTraceSingleByChannel(H,FVector(-100,Y*100,100),FVector(100,Y*100,100),ECC_Visibility);}FHitResult Wall;GeometryPass&=GetWorld()->LineTraceSingleByChannel(Wall,FVector(-100,1850,100),FVector(100,1850,100),ECC_Visibility);
+        UE_LOG(LogTemp,Display,TEXT("CAMPUS_GEOMETRY %s floors=5 vehicle_portals=3 solid_wall=1"),GeometryPass?TEXT("PASS"):TEXT("FAIL"));if(!GeometryPass){FGenericPlatformMisc::RequestExitWithStatus(false,1);return;}
         int Groups=0,Count=0;for(TActorIterator<AWarehouseMapGroup> It(GetWorld());It;++It){++Groups;Count+=It->Instances->GetInstanceCount();}
         const FString Report=FString::Printf(TEXT("{\"scope\":\"map-only rendered walkthrough; no fleet physics or autonomy\",\"groups\":%d,\"instances\":%d,\"mean_fps\":%.3f,\"samples\":%d}"),Groups,Count,Frames/FMath::Max(.001,FrameSum),Frames);FFileHelper::SaveStringToFile(Report,*(Folder/(CaptureName+TEXT("-performance.json"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }
@@ -152,6 +152,6 @@ void AWarehouseMapHUD::DrawHUD()
     }
     const float S=FMath::Clamp(Canvas->SizeX/1600.f,.65f,1.2f);DrawRect(FLinearColor(.025,.04,.06,.86),18*S,18*S,1020*S,100*S);
     DrawText(TEXT("WAREHOUSE CAMPUS / F1  100 x 50 m = 5,000 m2 INDOOR"),FLinearColor(.35,.9,.83),32*S,28*S,nullptr,S);
-    DrawText(TEXT("MAP PREVIEW | 3 parked displays | 8 charging/parking bays | fleet control: next stage"),FLinearColor::White,32*S,53*S,nullptr,.9f*S);
+    DrawText(TEXT("MAP PREVIEW | outdoor stock racks | three pickup lanes | eight charging bays"),FLinearColor::White,32*S,53*S,nullptr,.9f*S);
     DrawText(TEXT("WASD fly | Q/E down/up | Mouse look | SHIFT fast | 1 overview  2 yard  3 indoor  4 services | H roof"),FLinearColor(.8,.85,.9),32*S,78*S,nullptr,.85f*S);
 }

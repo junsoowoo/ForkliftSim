@@ -1,5 +1,5 @@
 param([string]$EngineRoot='C:\Program Files\Epic Games\UE_5.6',
- [ValidateSet('ops_parallel_whole','ops_parallel_sections','ops_cross','ops_six','ops_charge','ops_charge_interlock','ops_critical')][string[]]$Cases=@('ops_parallel_whole','ops_parallel_sections','ops_cross','ops_six','ops_charge','ops_charge_interlock','ops_critical'),[int]$WebPort=4184)
+ [ValidateSet('ops_parallel_whole','ops_parallel_sections','ops_cross','ops_six','ops_charge','ops_charge_interlock','ops_critical','ops_outdoor_dispatch')][string[]]$Cases=@('ops_parallel_whole','ops_parallel_sections','ops_cross','ops_six','ops_charge','ops_charge_interlock','ops_critical'),[int]$WebPort=4184)
 $ErrorActionPreference='Stop';$root=Split-Path -Parent $PSScriptRoot
 $run=Join-Path $root ('Saved/Validation/Operations/Run-'+(Get-Date -Format yyyyMMdd-HHmmss)+'-'+[guid]::NewGuid().ToString('N').Substring(0,8));New-Item -ItemType Directory -Path $run -Force|Out-Null
 $results=@();$failed=@();$editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'

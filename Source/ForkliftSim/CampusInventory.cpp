@@ -7,7 +7,7 @@ bool CampusInventory::FRegistry::Reserve(const FString& Id,const FString& Vehicl
 }
 bool CampusInventory::FRegistry::ReserveSlot(const FString& Id,const FString& Vehicle)
 {
-    auto* S=Slots.Find(Id);if(!S||Vehicle.IsEmpty()||S->Blocked||!S->Pallet.IsEmpty()||(!S->ReservedBy.IsEmpty()&&S->ReservedBy!=Vehicle))return false;
+    auto* S=Slots.Find(Id);if(!S||Vehicle.IsEmpty()||S->Blocked||S->SourceOnly||!S->Pallet.IsEmpty()||(!S->ReservedBy.IsEmpty()&&S->ReservedBy!=Vehicle))return false;
     S->ReservedBy=Vehicle;return true;
 }
 bool CampusInventory::FRegistry::Release(const FString& Id,const FString& Vehicle)

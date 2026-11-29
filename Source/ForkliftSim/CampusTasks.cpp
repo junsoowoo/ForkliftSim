@@ -37,7 +37,7 @@ void ACampusOperations::LoadTaskConfig()
 bool ACampusOperations::AddTasks(const TArray<WarehouseTasks::FRequest>& Requests,TArray<FString>& Ids,FString& Why)
 {
  if(!BoardEnabled()){Why=TEXT("task_board_disabled_in_legacy_fixture");return false;}
- for(const auto& R:Requests){const auto* L=Inventory.Loads.Find(R.Load);if(!L||L->Moving||(!R.Destination.IsEmpty()&&(!Inventory.Slots.Contains(R.Destination)||R.Destination==L->Slot))){Why=TEXT("unknown_busy_load_or_invalid_destination:")+R.Load;return false;}
+ for(const auto& R:Requests){const auto* L=Inventory.Loads.Find(R.Load);const auto* D=Inventory.Slots.Find(R.Destination);if(!L||L->Moving||(!R.Destination.IsEmpty()&&(!D||D->SourceOnly||R.Destination==L->Slot))){Why=TEXT("unknown_busy_load_or_invalid_destination:")+R.Load;return false;}
   if(!R.PreferredVehicle.IsEmpty()&&!Vehicles.ContainsByPredicate([&](const auto& V){return V->VehicleId==R.PreferredVehicle;})){Why=TEXT("unknown_preferred_vehicle");return false;}
   for(const auto& P:Jobs)if(P.Value.Engaged&&P.Value.Load==R.Load){Why=TEXT("load_already_in_vehicle_job");return false;}}
  if(!TaskBoard.Add(Requests,Age,Ids,Why))return false;Why=FString::Printf(TEXT("Registered %d tasks; waiting for eligible vehicle"),Ids.Num());SaveTasks();return true;

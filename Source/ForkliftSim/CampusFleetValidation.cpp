@@ -162,7 +162,7 @@ void ACampusOperations::FleetValidationStep(float Dt)
         {
             const auto& L=Inventory.Loads[J->Load];
             const bool ReachedCruise=TestCase!=TEXT("transfer")||TestPeakLoadedMps>=.75;
-            Finish(ReachedCruise&&J->PickupReceipt&&J->DropoffReceipt&&L.Slot==J->Destination&&LoadOrder.Num()==35&&SawFull&&MaxForkLoad>1000&&!V->CargoState.bFell&&MaxWheelLoad<10,
+            Finish(ReachedCruise&&J->PickupReceipt&&J->DropoffReceipt&&L.Slot==J->Destination&&!Inventory.Slots[J->Destination].SourceOnly&&SawFull&&MaxForkLoad>1000&&!V->CargoState.bFell&&MaxWheelLoad<10,
                 ReachedCruise?TEXT("sensor-controlled pickup, transfer, shelf unload, withdrawal and return"):TEXT("loaded transit did not reach 0.75 m/s"));
             return;
         }

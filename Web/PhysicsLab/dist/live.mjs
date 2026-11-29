@@ -8,7 +8,7 @@ import {lidarSafetyCsv,lidarPoints} from './lidar-safety.mjs?v=3bb9c3182b4c';
 import {liftControlCsv} from './lift-control.mjs?v=340353cc0e68';
 import {proximitySensorCsv} from './proximity-sensors.mjs?v=23124addfe26';
 import {dynamicsSensorCsv} from './dynamics-sensors.mjs?v=e867dae7e7c8';
-import {features,calibration,integrated} from './data.mjs?v=494e559cfedc';
+import {features,calibration,integrated} from './data.mjs?v=05c7c55c4cfa';
 import {jointSensorCsv} from './joint-sensors.mjs?v=7df102027bf6';
 import {LiveState,measurements} from './live-state.mjs?v=26b6f5433508';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];

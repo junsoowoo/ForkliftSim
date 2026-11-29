@@ -4,7 +4,7 @@
 // Warehouse bookkeeping. Never supplied as a camera detection or a localization fix.
 namespace CampusInventory
 {
-    struct FSlot {FString Id,Pallet,ReservedBy;FVector CenterM;bool Blocked=false;};
+    struct FSlot {FString Id,Pallet,ReservedBy;FVector CenterM;bool Blocked=false,SourceOnly=false;};
     struct FLoad {FString Id,Slot,ReservedBy;FVector CenterM;bool Physical=false,Moving=false;};
     struct FRegistry
     {

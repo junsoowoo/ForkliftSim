@@ -24,14 +24,14 @@ if (!counts.every(count => count === 3 || count === 6) || new Set(counts).size !
 }
 
 const requests = [
-    ['PICK-01', 'S01-B2-S-L1-1'], ['PICK-02', 'S01-B4-S-L2-1'], ['PICK-03', 'N01-B2-S-L1-1'],
-    ['LOAD-S01-B1-S-L1-1', 'S01-B1-S-L1-2'], ['LOAD-S01-B1-N-L1-1', 'S01-B1-N-L1-2'],
-    ['LOAD-S01-B3-S-L1-1', 'S01-B3-S-L1-2'], ['LOAD-S01-B3-N-L1-1', 'S01-B3-N-L1-2'],
-    ['LOAD-S02-B1-S-L1-1', 'S02-B1-S-L1-2'], ['LOAD-S02-B1-N-L1-1', 'S02-B1-N-L1-2'],
-    ['LOAD-S02-B3-S-L1-1', 'S02-B3-S-L1-2'],
+    ['PICK-01', 'S01-B2-S-L1-1'], ['PICK-02', 'S01-B4-N-L2-1'], ['PICK-03', 'N01-B2-N-L1-1'],
+    ['LOAD-Y01-B1-S-L1-1', 'S01-B1-S-L1-2'], ['LOAD-Y01-B2-N-L2-1', 'S01-B1-N-L1-2'],
+    ['LOAD-Y02-B1-S-L2-1', 'S01-B3-S-L1-2'], ['LOAD-Y02-B2-N-L1-1', 'S01-B3-N-L1-2'],
+    ['LOAD-Y03-B1-S-L1-1', 'N01-B1-S-L1-2'], ['LOAD-Y03-B2-N-L2-1', 'N01-B1-N-L1-2'],
+    ['LOAD-Y02-B3-S-L1-1', 'S02-B3-S-L1-2'],
 ].map(([load_id, destination]) => ({ load_id, destination, priority: 0, tier: Number(destination.match(/-L([12])-/)[1]) }));
 const layout = JSON.parse(await readFile(join(root, 'Config/WarehouseCampus.json'), 'utf8'));
-const destinations = new Set(layout.slots.filter(slot => !slot.initial_visual_stock).map(slot => slot.id));
+const destinations = new Set(layout.slots.filter(slot => !slot.source_only && !slot.initial_visual_stock).map(slot => slot.id));
 const loads = new Set([...layout.stations.map(station => station.id),
     ...layout.slots.filter(slot => slot.initial_visual_stock).map(slot => 'LOAD-' + slot.id)]);
 if (!requests.every(task => loads.has(task.load_id) && destinations.has(task.destination))) {

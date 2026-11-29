@@ -58,6 +58,8 @@ void ACampusOperations::SetupRouteReferences()
     for(double X:{-20.,-12.,-4.,10.,22.,44.,61.,78.,98.8})for(double Y:{3.,21.,29.,47.})
     {
         if(X==10&&Y==47)continue;
+        // The outside rack aprons replace these landmarks with permanent rack uprights.
+        if(X==-12||X==-4)continue;
         Group->LayoutTransforms.Add(FTransform(FQuat::Identity,FVector(X*100,Y*100,35),FVector(.5,.5,.7)));Group->LayoutRecordIds.Add(TEXT(""));
         const FVector2D Min(X-.25,Y-.25),Max(X+.25,Y+.25);Survey.Append({{Min,FVector2D(Max.X,Min.Y)},{FVector2D(Max.X,Min.Y),Max},{Max,FVector2D(Min.X,Max.Y)},{FVector2D(Min.X,Max.Y),Min}});
     }
@@ -74,8 +76,18 @@ bool ACampusOperations::BuildJob(AStabilityLab& V,const FString& LoadId,const FS
  else if(const auto* P=KnownStations.Find(L.Id)){J.PickCenter=*P;J.Pickup=FVector2D(P->X-3.1,P->Y);}
  else{Why=TEXT("no_surveyed_pickup_station");return false;}
  J.ToPick=AssignmentPlan(Position(V),J.Pickup);if(!J.ToPick.Valid){Why=TEXT("pickup_route:")+J.ToPick.Reason;return false;}
- TArray<FString> Candidates;Inventory.Slots.GetKeys(Candidates);Candidates.Sort([&](const FString& A,const FString& B){const double DA=(FVector2D(SlotApproaches[A])-J.Pickup).SizeSquared(),DB=(FVector2D(SlotApproaches[B])-J.Pickup).SizeSquared();return FMath::IsNearlyEqual(DA,DB)?A<B:DA<DB;});
- if(!Destination.IsEmpty()){if(!Inventory.Slots.Contains(Destination)){Why=TEXT("unknown_destination");return false;}Candidates={Destination};}
+ TArray<FString> Candidates;
+ if(!Destination.IsEmpty()){const auto* Slot=Inventory.Slots.Find(Destination);if(!Slot||Slot->SourceOnly){Why=TEXT("invalid_storage_destination");return false;}Candidates.Add(Destination);}
+ else
+ {
+  for(const auto& Pair:Inventory.Slots)if(!Pair.Value.SourceOnly)Candidates.Add(Pair.Key);
+  const FString* Preferred=L.Slot.IsEmpty()&&L.CenterM.X<0?PreferredStorageRacks.Find(L.Id):nullptr;
+  Candidates.Sort([&](const FString& A,const FString& B)
+  {
+   if(Preferred&&A.StartsWith(*Preferred)!=B.StartsWith(*Preferred))return A.StartsWith(*Preferred);
+   const double DA=(FVector2D(SlotApproaches[A])-J.Pickup).SizeSquared(),DB=(FVector2D(SlotApproaches[B])-J.Pickup).SizeSquared();return FMath::IsNearlyEqual(DA,DB)?A<B:DA<DB;
+  });
+ }
  for(const auto& Id:Candidates){const auto& S=Inventory.Slots[Id];if(Id==L.Slot||S.Blocked||!S.Pallet.IsEmpty()||!S.ReservedBy.IsEmpty()||(Destination.IsEmpty()&&FMath::Abs(S.CenterM.Z-(High?1.95:.35))>.01))continue;
   auto To=AssignmentPlan(J.Pickup,FVector2D(SlotApproaches[Id]));if(!To.Valid)continue;const int Index=Vehicles.IndexOfByKey(&V);auto Return=AssignmentPlan(FVector2D(SlotApproaches[Id]),FVector2D(ParkingStartM[Index]));if(!Return.Valid)continue;
   J.Destination=Id;J.DropCenter=S.CenterM;J.Dropoff=FVector2D(SlotApproaches[Id]);J.DropYaw=SlotYaws[Id];J.DropTier=S.CenterM.Z;J.ToDrop=MoveTemp(To);J.ToReturn=MoveTemp(Return);break;}
@@ -98,7 +110,7 @@ void ACampusOperations::QueueSelected()
 }
 void ACampusOperations::QueueAll()
 {
- if(BoardEnabled()){TArray<WarehouseTasks::FRequest> R;for(AStabilityLab* V:Vehicles){WarehouseTasks::FRequest Q;Q.Load=V->CampusLoadId;Q.Tier=HighTier?2:1;R.Add(Q);}TArray<FString> Ids;AddTasks(R,Ids,Notice);return;}
+ if(BoardEnabled()){TArray<WarehouseTasks::FRequest> R;for(AStabilityLab* V:Vehicles){WarehouseTasks::FRequest Q;Q.Load=V->CampusLoadId;Q.Tier=HighTier?2:1;Q.PreferredVehicle=V->VehicleId;R.Add(Q);}TArray<FString> Ids;AddTasks(R,Ids,Notice);return;}
  const int Old=Selected;for(int I=0;I<Vehicles.Num();++I){Selected=I;QueueSelected();}Selected=Old;
 }
 void ACampusOperations::PauseSelected(){if(auto* V=Active())if(auto* J=Job(V->VehicleId)){J->Hold(TEXT("operator_pause"));if(V->HandlingControl->Model.Active)V->HandlingControl->Model.Stop(TEXT("fleet_pause"));}}
@@ -209,8 +221,10 @@ void ACampusOperations::UpdateVehicle(AStabilityLab& V,double Dt)
         if(Near){J->StableS+=Dt;if(J->StableS>.25&&V.DriveSensors->Stationary(V.TimeS,.03)){if(!Last){++J->Waypoint;J->BestDistance=1e9;J->LastProgressS=Age;}else if(J->State==TEXT("returning")){Phase(*J,TEXT("complete"),Age);J->Engaged=false;Traffic.Release(V.VehicleId,true);Inventory.Release(J->Load,V.VehicleId);}else Phase(*J,J->State==TEXT("to_charger")?TEXT("align_charge"):J->State==TEXT("to_pickup")?TEXT("align_pickup"):TEXT("align_dropoff"),Age);}return;}
         J->StableS=0;
         const double CruiseMps=J->Carrying?CampusFleet::LoadedCruiseMps:CampusFleet::EmptyCruiseMps;
-        // Slow proportionally before each waypoint, including the docking stop.
-        const FVector2D WorldVelocity=(D*.65).GetClampedToMaxSize(CruiseMps);
+        // Allow the measured-speed stopping field to shrink before reaching a
+        // pallet face. Detection remains active throughout the approach.
+        const bool Docking=Last&&(J->State==TEXT("to_pickup")||J->State==TEXT("to_dropoff"));
+        const FVector2D WorldVelocity=(D*(Docking?.40:.65)).GetClampedToMaxSize(CruiseMps);
         const double C=FMath::Cos(Pose.Yaw),S=FMath::Sin(Pose.Yaw);
         J->Velocity=FVector2D(C*WorldVelocity.X+S*WorldVelocity.Y,-S*WorldVelocity.X+C*WorldVelocity.Y);
         J->YawRate=FMath::Clamp(-Pose.Yaw,-.15,.15);J->Brake=false;
