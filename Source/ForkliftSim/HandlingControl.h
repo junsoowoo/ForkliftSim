@@ -9,6 +9,8 @@ namespace Handling
     struct FSpec
     {
         double Speed=.12,Strafe=.06,Yaw=.08,Depth=1.075,Withdraw=1.50,Carry=.25,Clear=.15;
+        double TruckInsertSpeed=.15,TruckWithdrawSpeed=.24;
+        bool TruckPickup=false;
         double StageTimeout=45,JobTimeout=140,Dwell=.4,Stale=.35,MaxApproach=2.5;
         double RackX=6.95,RackY=-2.5,Low=.35,High=1.95,RackDepth=1.45,RackWidth=1.8,ForkCenter=1.4104257;
         double PalletLength=1.2158514,PalletHalfWidth=.6079257,UnloadOffset=.035;
@@ -31,7 +33,7 @@ namespace Handling
         double StartS=0,StageS=0,StableS=0,Tier=0,HeightTarget=0,ReferenceLoad=0,VisionLostS=-1,AlignmentSince=-1,InsertionHeight=0;
         double TrackGapSince=-1;
         int TrackRecoveries=0;
-        double HeightRecheckSince=-1,HeightRecheckStartM=0;
+        double HeightRecheckSince=-1,HeightRecheckStartM=0,VerifiedRackHeightM=-1;
         int HeightRechecks=0;
         bool MayHaveEntered=false;
         SensorDrive::FPose StartPose,WithdrawPose;FVector2D Velocity=FVector2D::ZeroVector;double YawRate=0;
@@ -44,7 +46,7 @@ namespace Handling
 }
 struct FHandlingRig
 {
-    bool SurveyFrame=false;SensorDrive::FPose Station;double SurveyCarryCenterM=0,SurveyUnloadOffsetM=.015;FVector2D SurveyBeamSides=FVector2D::ZeroVector;
+    bool SurveyFrame=false;SensorDrive::FPose Station;double SurveyTierM=-1,SurveyCarryCenterM=0,SurveyUnloadOffsetM=.015;FVector2D SurveyBeamSides=FVector2D::ZeroVector;
     Handling::FModel Model;Handling::ERequest Request=Handling::ERequest::None;bool Cancel=false,GuardReleased=false;uint64 JobSequence=0;
     TUniquePtr<FArchive> Csv;FString CsvPath;double NextCsv=0,NextFlush=0,AckUntilS=-1;
     double ValidationVisionDropUntil=-1;

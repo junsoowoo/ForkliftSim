@@ -39,13 +39,22 @@ def mesh(path):
     checked_materials.add(str(material.get_path_name()))
   meshes[path]=m
  return meshes[path]
-def fit(path,center,size,color=None,yaw=0,blocking=False,invisible=False,roof_group=False,record_id=""):
+def fit(path,center,size,color=None,yaw=0,blocking=False,invisible=False,roof_group=False,record_id="",roll=0):
  m=mesh(path);b=m.get_bounding_box();s=b.max-b.min;c=(b.max+b.min)*.5;scale=[size[i]*100/[s.x,s.y,s.z][i] for i in range(3)];a=math.radians(yaw);cx,cy,cz=c.x*scale[0],c.y*scale[1],c.z*scale[2];loc=unreal.Vector(center[0]*100-(math.cos(a)*cx-math.sin(a)*cy),center[1]*100-(math.sin(a)*cx+math.cos(a)*cy),center[2]*100-cz)
- t=unreal.Transform(location=loc,rotation=unreal.Rotator(pitch=0,yaw=yaw,roll=0),scale=unreal.Vector(*scale));key=(path,color,blocking,invisible,roof_group);groups.setdefault(key,[]).append(t);record_ids.setdefault(key,[]).append(record_id)
+ t=unreal.Transform(location=loc,rotation=unreal.Rotator(pitch=0,yaw=yaw,roll=roll),scale=unreal.Vector(*scale));key=(path,color,blocking,invisible,roof_group);groups.setdefault(key,[]).append(t);record_ids.setdefault(key,[]).append(record_id)
  if blocking:records.append({'center_m':center,'size_m':size,'yaw_deg':yaw,'kind':'static_structure','record_id':record_id})
 def solid(center,size,color='Steel',visible=True,roof_group=False,record_id=''):fit(cube,center,size,color,blocking=True,invisible=not visible,roof_group=roof_group,record_id=record_id)
 def paint(bounds,color):
  x0,y0,x1,y1=bounds;fit(cube,[(x0+x1)/2,(y0+y1)/2,.008],[x1-x0,y1-y0,.008],color)
+def paint_around(bounds,cover,color):
+ x0,y0,x1,y1=bounds
+ left,bottom=max(x0,cover[0]),max(y0,cover[1])
+ right,top=min(x1,cover[2]),min(y1,cover[3])
+ if left>=right or bottom>=top:
+  paint(bounds,color)
+  return
+ for segment in [(x0,y0,left,y1),(right,y0,x1,y1),(left,y0,right,bottom),(left,top,right,y1)]:
+  if segment[0]<segment[2] and segment[1]<segment[3]:paint(segment,color)
 def line(a,b,color='Yellow',width=.08):
  dx,dy=b[0]-a[0],b[1]-a[1];fit(cube,[(a[0]+b[0])/2,(a[1]+b[1])/2,.021],[math.hypot(dx,dy),width,.012],color,yaw=math.degrees(math.atan2(dy,dx)))
 def rect(bounds,color='Yellow',width=.08):
@@ -61,17 +70,32 @@ def arrow(p,yaw,color='White'):
 # The clear interior dimensions, measured between inner wall faces, are exactly 100 x 50 m.
 def campus_floor(c,size,color):
  a=actors.spawn_actor_from_class(unreal.StaticMeshActor,unreal.Vector(*[v*100 for v in c]));a.set_actor_label('Campus shared road '+color);a.set_editor_property('tags',['CampusOwned','CampusRoad']);b=a.static_mesh_component;b.set_static_mesh(mesh(cube));b.set_material(0,materials[color]);b.set_world_scale3d(unreal.Vector(*size));b.set_collision_profile_name('BlockAll');b.set_cast_shadow(False)
-fit(cube,[25,20,-.3],[480,300,.2],'Context');campus_floor([50,25,-.1],[100,50,.2],'Concrete');campus_floor([-20,25,-.1],[40,50,.2],'Asphalt');campus_floor([-20,-6,-.1],[40,12,.2],'Asphalt');rect([-40,-12,0,50],'White',.12)
-for x in [-26,-16]:line((x,-12),(x,0),'White',.12)
-arrow([-23,-6],90);arrow([-18,-6],-90)
-paint([-39,1,-1,3],'Green');paint([.4,.6,99.6,2.2],'Green');paint([.4,47.8,99.6,49.4],'Green')
+fit(cube,[25,20,-.3],[480,300,.2],'Context');campus_floor([50,25,-.1],[100,50,.2],'Concrete');campus_floor([-20,25,-.1],[40,50,.2],'Asphalt')
+road=data['access_road_bounds_m'];campus_floor([(road[0]+road[2])/2,(road[1]+road[3])/2,-.1],[road[2]-road[0],road[3]-road[1],.2],'Asphalt');rect([-40,0,0,50],'White',.12)
+truck=data['truck'];entry=truck['entry_m'];exit=truck['exit_m'];half_width=truck['road_width_m']/2
+for y in (entry[1]-half_width,entry[1]+half_width):line((exit[0],y),(entry[0],y),'Yellow',.12)
+for x in [-56,-40,-32,1,12]:arrow([x,entry[1]],180)
+text('TRUCK ENTRY',[9,entry[1]-2,.035],.55,180,floor=True)
+text('TRUCK EXIT',[-62,exit[1]-2,.035],.55,180,floor=True)
+# The service bay owns the shared paint area. Clip the walkway so the two
+# surfaces never occupy the same depth where their footprints meet.
+service=next(zone for zone in data['zones'] if zone['id']=='SERVICE')
+paint_around([-39,1,-27.6,3],service['bounds_m'],'Green')
+paint([-7.8,1,-1,3],'Green')
+paint([.4,.6,99.6,2.2],'Green');paint([.4,47.8,99.6,49.4],'Green')
 for z in data['zones']:
  paint(z['bounds_m'],z['color']);rect(z['bounds_m'],'White');x0,y0,x1,y1=z['bounds_m'];text(z['name'],[x0+.3,y0+.35,.035],.35,floor=True)
-for x in [-26,-17]:line((x,0),(x,50),'White',.12)
-for y in range(2,49,6):line((-21,y),(-21,y+2),'White',.1)
-for y in [8,20,32,44]:arrow([-23,y],90);arrow([-18,y],-90)
+# Longitudinal road markings stop at the new dock and staging apron.
+line((-26,0),(-26,50),'White',.12)
+work_y_max=data['staging_bounds_m'][3]+.25
+line((-17,work_y_max),(-17,50),'White',.12)
+for y in range(2,49,6):
+ if y>work_y_max:line((-21,y),(-21,y+2),'White',.1)
+for y in [24,44]:arrow([-23,y],90);arrow([-18,y],-90)
+feed_x,feed_y,_=data['parking_feed_m'];arrow([feed_x,feed_y+2.6],-90,'Yellow')
+exit_x,exit_y,_=data['staging_exit_m'];arrow([exit_x-1.2,exit_y],0)
 for bay in data['parking']:
- rect(bay['bounds_m'],'Yellow');x,y=bay['center_m'];paint([x-2.7,y-1.7,x+2.7,y+1.7],'Blue' if bay['initial_display'] else 'Dark');text(bay['id']+(' / AGV' if bay['initial_display'] else ' / RESERVE'),[x-2.5,y-1.3,.035],.36,floor=True)
+ rect(bay['bounds_m'],'Yellow');x,y=bay['center_m'];paint([x-2.7,y-1.7,x+2.7,y+1.7],'Blue');text(bay['id']+' / CHARGE',[x-2.5,y-1.3,.035],.36,floor=True)
  solid([-37,y,.65],[.6,1.0,1.3],'Blue');fit(cube,[-36.68,y,.9],[.03,.65,.5],'Green');solid([-36.0,y-1,.35],[.12,.12,.7],'Yellow');solid([-36.0,y+1,.35],[.12,.12,.7],'Yellow')
 # Reserved painted circulation, with 6 m main spine and 5 m rack-end crossings.
 for y in [22,28]:line((14,y),(99,y),'Yellow',.12)
@@ -81,7 +105,7 @@ for x in [40.5,57.5,74.5]:
 for x in [28,48,68,88]:arrow([x,23.5],0);arrow([x,26.5],180)
 for portal in data['portals']:
  y=portal['y_m']
- for x in [-12,-6,4,10]:arrow([x,y],180 if y==38 else 0)
+ for x in [-6,4,10]:arrow([x,y],180 if y==38 else 0)
  for bar in [y-1,y,y+1]:paint([-3,bar-.14,3,bar+.14],'White')
 # Perimeter walls are split at 8 m vehicle portals and pedestrian exits.
 def wallbox(c,size):
@@ -103,23 +127,70 @@ for x in range(0,100,4):
  for y in range(0,50,5):fit(roof,[x+2,y+2.5,6.12],[4,5,.08],roof_group=True)
 for x in [0,20,40,60,80,100]:fit(cube,[x,25,5.9],[.25,50,.22],'Steel',roof_group=True)
 # Back-to-back, 4-bay rack islands. Separate structural proxy members preserve real openings.
+beam_depth=data['rack_beam_depth_m']
 for rack in data['racks']:
  x0,y0,x1,y1=rack['bounds_m'];yc=(y0+y1)/2;rect([x0-.2,y0-.3,x1+.2,y1+.3],'Yellow')
  for x in [x0+3*i for i in range(5)]:
   for y in [y0,yc,y1]:fit(upright,[x,y,1.5],[.12,.075,3]);solid([x,y,1.5],[.12,.075,3],visible=False)
- for h in rack['tier_heights_m']:
+ for h in (height for height in rack['tier_heights_m'] if height>0):
   for bay in range(4):
    x=x0+bay*3+1.5
-   for y in [y0,yc,y1]:fit(beam,[x,y,h-.1],[2.9,.065,.2]);solid([x,y,h-.1],[2.9,.065,.2],visible=False)
+   for y in [y0,yc,y1]:fit(beam,[x,y,h-beam_depth/2],[2.9,.065,beam_depth]);solid([x,y,h-beam_depth/2],[2.9,.065,beam_depth],visible=False)
    for side in [-1,1]:solid([x,yc+side*.7,h-.035],[2.85,1.3,.07],'Steel')
  label=('OUTDOOR STOCK / ' if rack['source_only'] else '')+rack['id']
  text(label,[(x0+x1)/2,y1+.02,3.1],.45,90 if yc<25 else -90,color='Yellow')
+def build_wingbody(truck):
+ x0,y0,x1,y1=truck['deck_bounds_m'];x=(x0+x1)/2;y=(y0+y1)/2;deck=truck['deck_m'];length=x1-x0;width=y1-y0
+ solid([x,y,deck-.08],[length,width,.16],'Steel')
+ fit(cube,[x,y,deck+.005],[length-.01,width-.01,.01],'Orange')
+ solid([x,y0+.035,deck+1.1],[length,.07,2.2],'White')
+ for end in [x0+.04,x1-.04]:solid([end,y,deck+1.1],[.08,width,2.2],'White')
+ fit(cube,[x,y,deck+2.24],[length,width,.10],'White')
+ fit(cube,[x,y1+1.12,deck+2.68],[length,2.42,.09],'Steel',roll=-21)
+ for j in range(9):
+  rib=x0+.18+j*(length-.36)/8
+  fit(cube,[rib,y1+1.12,deck+2.73],[.045,2.4,.035],'Dark',roll=-21)
+ for panel in [-1,1]:
+  fit(cube,[x+panel*length/4,y1+.08,deck-.24],[length/2-.035,.085,.46],'Steel')
+  for z in [deck-.42,deck-.21,deck-.018]:fit(cube,[x+panel*length/4,y1+.13,z],[length/2-.08,.04,.025],'White')
+ fit(cube,[x,y,.50],[length-.45,1.40,.28],'Dark')
+ cab=x0-1.23;solid([cab,y,1.18],[2.36,2.42,1.89],'White')
+ fit(cube,[cab+.19,y,2.23],[1.84,2.25,.24],'White')
+ fit(cube,[cab-1.19,y,1.69],[.025,1.96,.67],'Blue')
+ fit(cube,[cab+.04,y1-.073,1.74],[1.28,.026,.61],'Blue')
+ fit(cube,[cab-1.22,y,.66],[.09,2.3,.22],'Dark')
+ for side in [-1,1]:
+  fit(cube,[cab-1.23,y+side*.81,.79],[.04,.38,.16],'White')
+  fit(cube,[cab-.61,y+side*1.32,1.67],[.12,.16,.31],'Dark')
+  for axle in [cab-.46,x1-1.36,x1-2.38]:
+   fit('/Engine/BasicShapes/Cylinder.Cylinder',[axle,y+side*1.02,.47],[.94,.94,.31],'Dark',roll=90)
+   fit('/Engine/BasicShapes/Cylinder.Cylinder',[axle,y+side*1.19,.47],[.46,.46,.06],'Steel',roll=90)
+ text('WINGBODY / SIDE UNLOAD',[x,y1+.26,deck+3.07],.34,90)
+build_wingbody(data['truck'])
+for landmark in data['truck_landmarks_m']:
+ solid(landmark['center_m'],landmark['size_m'],'Orange')
+for landmark in data['staging_landmarks_m']:
+ solid(landmark['center_m'],landmark['size_m'],'Yellow')
+for idx,lane in enumerate(data['dock_lanes'],1):
+ x,y,_=lane['home_m'];x0,y0,x1,_=lane['bounds_m']
+ for boundary in (x0,x1):line([boundary,y0+4],[boundary,data['staging_bounds_m'][1]-.2],'Yellow',.07)
+ rect([x-1.05,y-1.32,x+1.05,y+1.32],'Blue',.10)
+ text(f'AGV-{idx:02} / UNLOAD',[x-1.1,y+1.75,.035],.29,floor=True)
+
+px,py,pz=data['pallet_dimensions_m'];cx,cy,cz=data['cargo_dimensions_m']
+def place_stock(center,rid):
+ x,y,z=center
+ fit(pallet,[x,y,z+pz/2],[px,py,pz],record_id=rid)
+ fit(boxmesh,[x,y,z+pz+cz/2],[cx,cy,cz],record_id=rid)
+ solid([x,y,z+(pz+cz)/2],[max(px,cx),max(py,cy),pz+cz],visible=False,record_id=rid)
+
 for slot in data['slots']:
  if slot['initial_visual_stock']:
-  x,y,z=slot['center_m'];rid='LOAD-'+slot['id'];fit(pallet,[x,y,z+.06],[1.1,1.1,.12],record_id=rid);fit(boxmesh,[x,y,z+.12+.38],[.85,.85,.76],record_id=rid);solid([x,y,z+.44],[1.1,1.1,.88],visible=False,record_id=rid)
-for station in data['stations']:
- x,y,z=station['center_m'];rid=station['id'];fit(pallet,[x,y,.06],[1.1,1.1,.12],record_id=rid);fit(boxmesh,[x,y,.5],[.85,.85,.76],record_id=rid);solid([x,y,.44],[1.1,1.1,.88],visible=False,record_id=rid)
- rect([x-1.1,y-1.1,x+1.1,y+1.1],'White');text(rid,[x-1,y-1.05,.035],.28,floor=True);arrow([x-6,y],0)
+  place_stock(slot['center_m'],'LOAD-'+slot['id'])
+ if slot.get('kind')=='staging':
+  x,y,_=slot['center_m'];rect([x-.72,y-.72,x+.72,y+.72],'White',.06)
+for stock in data['truck']['inner_stock']:
+ place_stock(stock['center_m'],stock['id'])
 # Visible reserved vertical cores. These are not working lifts or an engineered upper floor.
 for bounds in [[2,42,8,49],[9,42,13,49]]:
  x0,y0,x1,y1=bounds
@@ -128,15 +199,18 @@ for bounds in [[2,42,8,49],[9,42,13,49]]:
 # Three non-physical parked appearance displays; no AStabilityLab or fake fleet telemetry.
 model_profile=json.loads((root/'Config/Modeling.json').read_text(encoding='utf-8'))
 forkman_preview=model_profile.get('source_folder')=='AllturnForkman' and unreal.EditorAssetLibrary.does_asset_exist('/Game/AllturnForkman/SM_ForkmanAssembly')
-for bay in data['parking'][:3]:
- x,y=bay['center_m'];text('AGV-'+bay['id'][1:]+' / BAY',[x-1.7,y+1.55,.035],.3,floor=True)
+for idx,bay in enumerate(data['parking'][:data['initial_vehicles']],1):
+ x,y=bay['center_m'];record=f'DISPLAY-AGV-{idx:02}'
+ def preview(path,center,size,color=None):
+  dx,dy,z=center
+  fit(path,[x+dx,y+dy,z],size,color,record_id=record)
  if forkman_preview:
   path='/Game/AllturnForkman/SM_ForkmanAssembly';b=mesh(path).get_bounding_box();s=(b.max-b.min)/100;c=(b.max+b.min)/200
-  fit(path,[x+c.x,y+c.y,c.z],[s.x,s.y,s.z],record_id='DISPLAY-AGV-'+bay['id'][1:]);continue
- for name,center,size in [('SM_AGVBody',[x,y,.70],[1.405,.985,1.2]),('SM_FixedMast',[x+.55,y,1.55],[.16,.85,2.5]),('SM_Carriage',[x+.75,y,.45],[.08,.88,.8])]:fit('/Game/ForkliftModel/'+name,center,size,record_id='DISPLAY-AGV-'+bay['id'][1:])
- for sy in [-.3,.3]:fit('/Game/ForkliftModel/SM_ForkSegment',[x+1.3,y+sy,.12],[1.2,.12,.05],record_id='DISPLAY-AGV-'+bay['id'][1:])
+  preview(path,[c.x,c.y,c.z],[s.x,s.y,s.z]);continue
+ for name,center,size in [('SM_AGVBody',[0,0,.70],[1.405,.985,1.2]),('SM_FixedMast',[.55,0,1.55],[.16,.85,2.5]),('SM_Carriage',[.75,0,.45],[.08,.88,.8])]:preview('/Game/ForkliftModel/'+name,center,size)
+ for sy in [-.3,.3]:preview('/Game/ForkliftModel/SM_ForkSegment',[1.3,sy,.12],[1.2,.12,.05])
  for dx in [-.469,.469]:
-  for dy in [-.35,.35]:fit('/Engine/BasicShapes/Sphere',[x+dx,y+dy,.15],[.30,.16,.30],'Dark',yaw=0,record_id='DISPLAY-AGV-'+bay['id'][1:])
+  for dy in [-.35,.35]:preview('/Engine/BasicShapes/Sphere',[dx,dy,.15],[.30,.16,.30],'Dark')
 # Authored localization references outside the parking exit lines.
 for y in [2,8,14,20,26,32,38,44]:solid([-29,y,.6],[.35,.35,1.2],'Orange')
 # Rearward reference faces remain visible during withdrawal from the central rack apron.
@@ -152,7 +226,7 @@ sun=actors.spawn_actor_from_class(unreal.DirectionalLight,unreal.Vector(0,0,900)
 atmosphere=actors.spawn_actor_from_class(unreal.SkyAtmosphere,unreal.Vector());atmosphere.set_editor_property("tags",["CampusOwned"])
 sky=actors.spawn_actor_from_class(unreal.SkyLight,unreal.Vector(0,0,800));sky.set_editor_property('tags',['CampusOwned']);c=sky.get_component_by_class(unreal.SkyLightComponent);c.set_mobility(unreal.ComponentMobility.MOVABLE);c.set_editor_property('source_type',unreal.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP);c.set_cubemap(unreal.load_asset('/Engine/MapTemplates/Sky/DaylightAmbientCubemap'));c.set_intensity(.65);c.set_cast_shadows(False)
 start=actors.spawn_actor_from_class(unreal.PlayerStart,unreal.Vector(1800,2500,500));start.set_editor_property('tags',['CampusOwned'])
-unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(unreal.Vector(-4700,2500,2800),unreal.Rotator(pitch=-37,yaw=0,roll=0))
+unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(unreal.Vector(-4900,-2250,3700),unreal.Rotator(pitch=-42,yaw=42,roll=0))
 assert levels.save_current_level();report={'map':map_path,'stage':data['stage'],'indoor_area_m2':5000,'outdoor_area_m2':2000,'groups':summary,'instances':sum(x['instances'] for x in summary),'static_collision_boxes':records,'pallet_dimensions_m':[ps.x,ps.y,ps.z],'rack_slots':len(data['slots']),'parked_displays':3,'parking_capacity':8};(out/'BuiltCampus.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
 # Survey only authored static geometry intersecting the nominal scanner plane.
 # Load envelopes are excluded: inventory movement never rewrites a localization fix.

@@ -2,6 +2,7 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "NavigationLandmarks.h"
 #include "StabilityLab.h"
+#include "CampusOperations.h"
 #include "JointSensors.h"
 #include "DynamicsSensors.h"
 #include "LidarSafety.h"
@@ -84,7 +85,14 @@ void FSensorDriveRig::Drive(AStabilityLab& Lab,double Dt,FContactLoadSampler* Sa
     const bool GuardHold=Lab.bVehicleSafetyRequested&&(!Lab.VehicleGuard||Lab.VehicleGuard->Decision.DriveHold);
     const bool Hold=GuardHold||!Model.Ready||Lab.Brake>0||Lab.bNeutral;
     const bool Creep=Lab.VehicleGuard&&Lab.VehicleGuard->Decision.State==TEXT("manual_creep");
-    Model.Control(Dt,FVector2D(Lab.Throttle,Lab.Strafe),Lab.Steering,Hold,Creep?.15:1.,Creep?.15:.6);
+    const FVector2D Command(Lab.Throttle,Lab.Strafe);
+    const auto* Job=Lab.Campus?Lab.Campus->Job(Lab.VehicleId):nullptr;
+    if(!Creep&&Job&&Job->Engaged&&!Job->Held()&&Job->Travelling())
+    {
+        // Fleet travel commands are already in m/s. Manual inputs remain normalized.
+        Model.ControlVelocity(Dt,Command,Lab.Steering,Hold,.6);
+    }
+    else Model.Control(Dt,Command,Lab.Steering,Hold,Creep?.15:1.,Creep?.15:.6);
     Lab.TargetVelocity=Model.Target;Lab.TargetYawRadS=Lab.CoordinatedYawRadS=Model.YawTarget;Lab.WheelSpeedScale=1;
     const bool Withhold=Lab.TestMode==TEXT("mecanum_drive_sensor_watchdog")&&Lab.TimeS>=6&&Lab.TimeS<8;
     if(!Withhold){CommandUntilS=Lab.TimeS+S.LeaseS;CommandPowered=!Hold;for(int I=0;I<4;++I)CommandTorque[I]=Model.Torque[I];}

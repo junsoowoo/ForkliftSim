@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const { values } = parseArgs({ options: {
     vehicles: { type: 'string', default: '3,6' },
     'engine-root': { type: 'string', default: 'C:/Program Files/Epic Games/UE_5.6' },
-    'sim-limit': { type: 'string', default: '1800' },
+    'sim-limit': { type: 'string', default: '4800' },
     'stall-window': { type: 'string', default: '60' },
 } });
 const counts = values.vehicles.split(',').map(Number);
@@ -23,25 +23,15 @@ if (!counts.every(count => count === 3 || count === 6) || new Set(counts).size !
     throw new Error('Use vehicle counts 3 and/or 6 and positive simulation time limits.');
 }
 
-const requests = [
-    ['PICK-01', 'S01-B2-S-L1-1'], ['PICK-02', 'S01-B4-N-L2-1'], ['PICK-03', 'N01-B2-N-L1-1'],
-    ['LOAD-Y01-B1-S-L1-1', 'S01-B1-S-L1-2'], ['LOAD-Y01-B2-N-L2-1', 'S01-B1-N-L1-2'],
-    ['LOAD-Y02-B1-S-L2-1', 'S01-B3-S-L1-2'], ['LOAD-Y02-B2-N-L1-1', 'S01-B3-N-L1-2'],
-    ['LOAD-Y03-B1-S-L1-1', 'N01-B1-S-L1-2'], ['LOAD-Y03-B2-N-L2-1', 'N01-B1-N-L1-2'],
-    ['LOAD-Y02-B3-S-L1-1', 'S02-B3-S-L1-2'],
-].map(([load_id, destination]) => ({ load_id, destination, priority: 0, tier: Number(destination.match(/-L([12])-/)[1]) }));
 const layout = JSON.parse(await readFile(join(root, 'Config/WarehouseCampus.json'), 'utf8'));
-const destinations = new Set(layout.slots.filter(slot => !slot.source_only && !slot.initial_visual_stock).map(slot => slot.id));
-const loads = new Set([...layout.stations.map(station => station.id),
-    ...layout.slots.filter(slot => slot.initial_visual_stock).map(slot => 'LOAD-' + slot.id)]);
-if (!requests.every(task => loads.has(task.load_id) && destinations.has(task.destination))) {
-    throw new Error('The benchmark workload no longer fits the configured warehouse.');
-}
+const manifest = layout.inbound_manifest;
+if (!manifest?.length) throw new Error('The configured warehouse has no wing-body manifest.');
+const totalLegs = manifest.length * 2;
 
 const folder = join(root, 'Saved/Validation/Throughput', new Date().toISOString().replace(/[:.]/g, '-'));
 await mkdir(folder, { recursive: true });
 console.log(`Fleet comparison outputs: ${folder}`);
-await writeFile(join(folder, 'workload.json'), JSON.stringify(requests, null, 2));
+await writeFile(join(folder, 'workload.json'), JSON.stringify(manifest, null, 2));
 
 async function measure(count) {
     const output = join(folder, String(count));
@@ -50,7 +40,7 @@ async function measure(count) {
     const origin = `http://127.0.0.1:${await bridge.listen()}`;
     const frames = createWriteStream(join(output, 'timeline.jsonl'), 'utf8');
     const startup = performance.now();
-    let editor, editorExited, sequence, request, receipt, first, last, firstThirty, progress, failure;
+    let editor, editorExited, sequence, first, last, firstThirty, progress, failure;
     let stop = 'wall_limit';
     try {
         editor = spawn(join(values['engine-root'], 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'), [
@@ -77,19 +67,7 @@ async function measure(count) {
                 sequence = frame.source.sequence;
                 receivedAt = performance.now();
                 if (fleet.vehicles.length !== count) throw new Error(`Expected ${count} vehicles, received ${fleet.vehicles.length}`);
-                if (!request && board.sim_s >= 8) {
-                    request = { request_id: `fleet_${count}_${board.run_id}`, world_id: frame.source.world_id,
-                        run_id: board.run_id, tasks: requests };
-                    const response = await fetch(origin + '/api/tasks', { method: 'POST',
-                        signal: AbortSignal.timeout(5000), headers: { Origin: origin, 'Content-Type': 'application/json' },
-                        body: JSON.stringify(request) });
-                    if (response.status !== 202) throw new Error(await response.text());
-                }
-                receipt ??= board.command_receipts.find(item => item.request_id === request?.request_id);
-                if (receipt && (receipt.status !== 'accepted' || receipt.task_ids.length !== requests.length)) {
-                    throw new Error(`Unreal rejected the workload: ${receipt.reason}`);
-                }
-                if (receipt) {
+                if (board.inbound_phase) {
                     const vehicles = fleet.vehicles.map(vehicle => ({ id: vehicle.vehicle_id,
                         job: vehicle.campus_job, handling: vehicle.handling_control?.state,
                         lidar: vehicle.lidar_safety, localization: {
@@ -101,7 +79,7 @@ async function measure(count) {
                     last = { sim_s: board.sim_s, sent_ms: frame.source.sent_at_ms, game_fps: frame.game_fps,
                         run_id: board.run_id, kpi: board.kpi, tasks: board.tasks, vehicles,
                         waits: fleet.traffic_waits, deadlock: fleet.deadlock_vehicles, energy: board.energy,
-                        peak_moving: board.peak_measured_moving };
+                        peak_moving: board.peak_measured_moving, inbound_phase: board.inbound_phase };
                     first ??= last;
                     if (!firstThirty && last.sim_s - first.sim_s >= 30) {
                         const fraction = (first.sim_s + 30 - previous.sim_s) / (last.sim_s - previous.sim_s);
@@ -117,11 +95,13 @@ async function measure(count) {
                     if (!progress || signature !== progress.signature || distance >= progress.distance + .15) {
                         progress = { signature, distance, time: board.sim_s };
                     }
-                    if (board.kpi.completed === requests.length) {
-                        const verified = requests.every(expected => board.tasks.some(task =>
-                            task.load_id === expected.load_id && task.destination === expected.destination &&
-                            task.state === 'completed' && task.pickup_receipt && task.dropoff_receipt &&
-                            board.loads.some(load => load.id === expected.load_id && load.slot === expected.destination)));
+                    if (board.inbound_phase === 'complete') {
+                        const verifyLeg = (id, slot) => board.tasks.some(task =>
+                            task.load_id === id && task.destination === slot && task.state === 'completed' &&
+                            task.pickup_receipt && task.dropoff_receipt);
+                        const verified = board.kpi.completed === totalLegs && manifest.every(expected =>
+                            verifyLeg(expected.load, expected.staging_slot) && verifyLeg(expected.load, expected.storage_slot) &&
+                            board.loads.some(load => load.id === expected.load && load.slot === expected.storage_slot));
                         if (!verified) throw new Error('Completed batch lacks pickup, dropoff or inventory confirmation');
                         stop = 'all_completed';
                         break;
@@ -131,7 +111,7 @@ async function measure(count) {
                         stop = 'no_progress'; break;
                     }
                     if (receivedAt >= nextStatus) {
-                        console.log(`${count} vehicles | ${board.sim_s.toFixed(1)} sim s | ${board.kpi.completed}/10 complete | ` +
+                        console.log(`${count} vehicles | ${board.sim_s.toFixed(1)} sim s | ${board.inbound_phase} | ${board.kpi.completed}/${totalLegs} complete | ` +
                             vehicles.map(vehicle => `${vehicle.id} ${vehicle.job.state}: ${vehicle.job.reason || vehicle.handling}`).join(' | '));
                         nextStatus = receivedAt + 20_000;
                     }
@@ -142,7 +122,7 @@ async function measure(count) {
         }
         if (failure) throw failure;
         if (editor.exitCode !== null && stop === 'wall_limit') throw new Error(`Unreal exited with code ${editor.exitCode}`);
-        if (!first) throw new Error('No Unreal workload acknowledgement');
+        if (!first) throw new Error('No Unreal inbound telemetry');
     } finally {
         await Promise.all([new Promise(resolve => frames.end(resolve)), bridge.close()]);
         // The standalone editor is this script's disposable child. The report
@@ -158,9 +138,9 @@ async function measure(count) {
         actual_ratio: wall > 0 ? sim / wall : null, throughput_per_sim_hour: sim > 0 ? last.kpi.completed * 3600 / sim : null,
         throughput_per_wall_hour: wall > 0 ? last.kpi.completed * 3600 / wall : null,
         traffic_wait_vehicle_s: last.tasks.reduce((total, task) => total + task.traffic_wait_s, 0),
-        receipt, ...last };
+        ...last };
     await writeFile(join(output, 'result.json'), JSON.stringify(result, null, 2));
-    console.log(`${count} vehicles | ${stop} | ${last.kpi.completed}/10 complete | ${sim.toFixed(1)} sim s / ${wall.toFixed(1)} wall s`);
+    console.log(`${count} vehicles | ${stop} | ${last.kpi.completed}/${totalLegs} complete | ${sim.toFixed(1)} sim s / ${wall.toFixed(1)} wall s`);
     return result;
 }
 

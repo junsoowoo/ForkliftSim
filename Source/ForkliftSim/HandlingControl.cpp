@@ -43,12 +43,15 @@ void FHandlingRig::Update(AStabilityLab& L,double Dt)
         I.TargetLocked=P.Locked;I.VisualStamp=P.Detection.Valid?P.Detection.CaptureS:-1.;
         I.Measurements=P.SignalsFresh;I.Geometry=(I.Vision||P.Tracked)&&P.Decision.State!=TEXT("supported")&&P.Decision.State!=TEXT("uneven_support");I.Full=P.Decision.ConfirmedFull;I.Aligned=P.Aligned;
         for(int K=0;K<2;++K)I.Depth[K]=P.Depth[K];I.Uncertainty=P.UncertaintyM;I.Y=P.OffsetY;I.Z=P.OffsetZ;
-        I.Yaw=P.Tracked&&L.DriveSensors?FMath::UnwindRadians(P.AnchorYaw-L.DriveSensors->Model.Predicted(I.Now).Yaw):P.Detection.Yaw;
+        I.Yaw=P.YawError;
     }
     I.GuardHolding=L.VehicleGuard&&L.VehicleGuard->Decision.DriveHold;
+    const auto* CampusJob=L.Campus?L.Campus->Job(L.VehicleId):nullptr;
+    Model.Spec.TruckPickup=SurveyFrame&&CampusJob&&CampusJob->Engaged&&
+        CampusJob->DockLane!=INDEX_NONE&&CampusJob->State==TEXT("pickup");
     if(I.Now<ValidationVisionDropUntil){I.Geometry=false;I.Vision=false;I.VisualStamp=-1.;}
     if(I.Now<ValidationHeightOffsetUntil){I.Z-=.022;I.Aligned=false;}
-    if(SurveyFrame){I.Pose=SensorDrive::Compose(SensorDrive::Inverse(Station),I.Pose);Model.Spec.RackX=Model.Spec.RackY=0;Model.Spec.Low=.35;Model.Spec.High=1.95;Model.Spec.ForkCenter=Model.Place&&SurveyCarryCenterM>0?SurveyCarryCenterM:L.Settings.ForkFaceXM()+.6;Model.Spec.SurveyRack=true;Model.Spec.Withdraw=!Model.Place&&SurveyBeamSides.Y>SurveyBeamSides.X?1.75:1.5;Model.Spec.UnloadOffset=FMath::Clamp(SurveyUnloadOffsetM,.01,.025);Model.Spec.BeamLeft=SurveyBeamSides.X;Model.Spec.BeamRight=SurveyBeamSides.Y;Model.Spec.WheelFront=L.Settings.WheelbaseM*.5+L.Settings.RadiusM;Model.Spec.PalletLength=1.1;Model.Spec.PalletHalfWidth=.55;}
+    if(SurveyFrame){I.Pose=SensorDrive::Compose(SensorDrive::Inverse(Station),I.Pose);Model.Spec.RackX=Model.Spec.RackY=0;Model.Spec.Low=SurveyTierM>=0?SurveyTierM:.35;Model.Spec.High=1.95;Model.Spec.ForkCenter=Model.Place&&SurveyCarryCenterM>0?SurveyCarryCenterM:L.Settings.ForkFaceXM()+.6;Model.Spec.SurveyRack=true;Model.Spec.Withdraw=!Model.Place&&SurveyBeamSides.Y>SurveyBeamSides.X?1.75:1.5;Model.Spec.UnloadOffset=FMath::Clamp(SurveyUnloadOffsetM,.01,.025);Model.Spec.BeamLeft=SurveyBeamSides.X;Model.Spec.BeamRight=SurveyBeamSides.Y;Model.Spec.WheelFront=L.Settings.WheelbaseM*.5+L.Settings.RadiusM;Model.Spec.PalletLength=1.1;Model.Spec.PalletHalfWidth=.55;}
     else {Model.Spec.RackX=L.RackSettings.X;Model.Spec.RackY=L.RackSettings.Y;Model.Spec.Low=L.RackSettings.Low;Model.Spec.High=L.RackSettings.High;Model.Spec.RackDepth=L.RackSettings.Depth;Model.Spec.RackWidth=L.RackSettings.Width;}
     if(I.Now<=AckUntilS&&!Model.Active&&Model.Faulted&&I.Healthy&&!I.Fault&&!I.Manual&&I.Velocity.Size2D()<.025){Model.Faulted=false;Model.State=TEXT("idle");Model.Reason.Empty();AckUntilS=-1;}
     const bool WasActive=Model.Active;const FString Before=Model.State;

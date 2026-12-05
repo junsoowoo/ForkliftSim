@@ -32,6 +32,13 @@ AStabilityLab* ACampusOperations::Active() const{return Vehicles.IsValidIndex(Se
 bool ACampusOperations::LoadCampus()
 {
     TSharedPtr<FJsonObject> J,Map;if(!Read(TEXT("WarehouseCampus.json"),J)||!Read(TEXT("CampusSurvey.json"),Map)||!PayloadSpec.Load(Error)||!PayloadSpec.UseCampusGeometry(Error)){Error=TEXT("Cannot read campus layout/survey/pallet");return false;}
+    const TArray<TSharedPtr<FJsonValue>>* Cargo=nullptr;
+    if(!J->TryGetArrayField(TEXT("cargo_dimensions_m"),Cargo)||Cargo->Num()!=3)
+    {Error=TEXT("Campus requires cargo length, width and height in metres");return false;}
+    PayloadSpec.CargoLengthM=(*Cargo)[0]->AsNumber();
+    PayloadSpec.CargoWidthM=(*Cargo)[1]->AsNumber();
+    PayloadSpec.CargoHeightM=(*Cargo)[2]->AsNumber();
+    if(!PayloadSpec.Validate(Error))return false;
     InitialVehicles=J->GetIntegerField(TEXT("initial_vehicles"));
     for(const auto& V:J->GetArrayField(TEXT("parking"))){const auto& C=V->AsObject()->GetArrayField(TEXT("center_m"));ParkingStartM.Add(FVector(C[0]->AsNumber(),C[1]->AsNumber(),0));Chargers.Add({V->AsObject()->GetStringField(TEXT("id")),TEXT(""),FVector2D(C[0]->AsNumber(),C[1]->AsNumber())});}
     if(InitialVehicles<1||InitialVehicles>ParkingStartM.Num()||InitialVehicles>8){Error=TEXT("Initial vehicle count outside reserved bays");return false;}
@@ -39,12 +46,57 @@ bool ACampusOperations::LoadCampus()
     for(const auto& V:J->GetArrayField(TEXT("slots")))
     {
         const auto O=V->AsObject();CampusInventory::FSlot S;S.Id=O->GetStringField(TEXT("id"));S.CenterM=Vec(O,TEXT("center_m"));
-        O->TryGetBoolField(TEXT("source_only"),S.SourceOnly);StorageSlots+=!S.SourceOnly;
+        if(!O->TryGetStringField(TEXT("kind"),S.Kind))S.Kind=TEXT("rack");
+        S.Tier=O->GetIntegerField(TEXT("tier"));
+        O->TryGetBoolField(TEXT("source_only"),S.SourceOnly);StorageSlots+=S.Kind==TEXT("rack")&&!S.SourceOnly;
         SlotApproaches.Add(S.Id,Vec(O,TEXT("approach_m")));SlotYaws.Add(S.Id,FMath::DegreesToRadians(O->GetNumberField(TEXT("approach_yaw_deg"))));
-        const double Sub=FCString::Atoi(*S.Id.Right(1));const double Left=Sub==1?-.75:-2.25,Right=Left+3;SlotBeamSides.Add(S.Id,O->GetNumberField(TEXT("approach_yaw_deg"))>0?FVector2D(-Right,-Left):FVector2D(Left,Right));
+        if(S.Tier>1){const double Sub=FCString::Atoi(*S.Id.Right(1));const double Left=Sub==1?-.75:-2.25,Right=Left+3;SlotBeamSides.Add(S.Id,O->GetNumberField(TEXT("approach_yaw_deg"))>0?FVector2D(-Right,-Left):FVector2D(Left,Right));}
         if(O->GetBoolField(TEXT("initial_visual_stock"))){CampusInventory::FLoad L;L.Id=TEXT("LOAD-")+S.Id;L.CenterM=S.CenterM;L.Slot=S.Id;S.Pallet=L.Id;Inventory.Loads.Add(L.Id,L);LoadOrder.Add(L.Id);}Inventory.Slots.Add(S.Id,S);
     }
-    for(const auto& V:J->GetArrayField(TEXT("stations")))
+    const TArray<TSharedPtr<FJsonValue>>* Lanes=nullptr;
+    if(J->TryGetArrayField(TEXT("dock_lanes"),Lanes))for(const auto& V:*Lanes)
+    {
+        const auto O=V->AsObject();
+        const auto& B=O->GetArrayField(TEXT("bounds_m"));
+        if(B.Num()!=4){Error=TEXT("Invalid unloading lane bounds");return false;}
+        const FBox2D Bounds(FVector2D(B[0]->AsNumber(),B[1]->AsNumber()),FVector2D(B[2]->AsNumber(),B[3]->AsNumber()));
+        const FVector2D Home(Vec(O,TEXT("home_m")));
+        if(!Bounds.IsInside(Home)||DockLanes.ContainsByPredicate([&](const FDockLane& L){return L.Bounds.Intersect(Bounds);}))
+        {Error=TEXT("Unloading lanes must have separate bounds and an interior waiting point");return false;}
+        DockLanes.Add({Home,Bounds});
+    }
+    const TArray<TSharedPtr<FJsonValue>>* Manifest=nullptr;
+    TSet<FString> ManifestLoads,ManifestStages,ManifestTargets;
+    TSet<int> WaveLanes;
+    if(J->TryGetArrayField(TEXT("inbound_manifest"),Manifest))for(const auto& V:*Manifest)
+    {
+        const auto O=V->AsObject();
+        FInboundPallet P{O->GetStringField(TEXT("load")),O->GetStringField(TEXT("truck_slot")),O->GetStringField(TEXT("staging_slot")),O->GetStringField(TEXT("storage_slot")),O->GetIntegerField(TEXT("lane")),O->GetIntegerField(TEXT("wave"))};
+        const auto* L=Inventory.Loads.Find(P.Load);const auto* D=Inventory.Slots.Find(P.Stage);const auto* R=Inventory.Slots.Find(P.Storage);
+        if(!L||L->Slot!=P.Truck||!D||D->Kind!=TEXT("staging")||!R||R->Tier<1||!DockLanes.IsValidIndex(P.Lane)||P.Wave<0||P.Wave>=10||
+            ManifestLoads.Contains(P.Load)||ManifestStages.Contains(P.Stage)||ManifestTargets.Contains(P.Storage)||WaveLanes.Contains(P.Wave*DockLanes.Num()+P.Lane))
+        {Error=TEXT("Invalid or duplicate inbound manifest entry");return false;}
+        const auto& Bounds=DockLanes[P.Lane].Bounds;
+        if(!Bounds.IsInside(FVector2D(SlotApproaches[P.Truck]))||!Bounds.IsInside(FVector2D(D->CenterM))||
+            !Bounds.IsInside(FVector2D(SlotApproaches[P.Stage])))
+        {Error=TEXT("Inbound stock or approach is outside its work lane");return false;}
+        ManifestLoads.Add(P.Load);ManifestStages.Add(P.Stage);ManifestTargets.Add(P.Storage);
+        WaveLanes.Add(P.Wave*DockLanes.Num()+P.Lane);InboundWaves=FMath::Max(InboundWaves,P.Wave+1);
+        InboundManifest.Add(MoveTemp(P));
+    }
+    if(InboundEnabled())
+    {
+        if(DockLanes.Num()>InitialVehicles||InboundManifest.Num()!=DockLanes.Num()*InboundWaves)
+        {Error=TEXT("Each inbound wave requires one job per unloading lane");return false;}
+        const TArray<TSharedPtr<FJsonValue>>* Transfer=nullptr;
+        if(!J->TryGetArrayField(TEXT("staging_exit_m"),Transfer)||Transfer->Num()!=3)
+        {Error=TEXT("Missing staging exit waypoint");return false;}
+        StagingExit=FVector2D(Vec(J,TEXT("staging_exit_m")));
+        if(!J->TryGetArrayField(TEXT("parking_feed_m"),Transfer)||Transfer->Num()!=3)
+        {Error=TEXT("Missing parking access waypoint");return false;}
+        ParkingFeed=FVector2D(Vec(J,TEXT("parking_feed_m")));
+    }
+    if(!InboundEnabled())for(const auto& V:J->GetArrayField(TEXT("stations")))
     {
         const auto O=V->AsObject();CampusInventory::FLoad L;L.Id=O->GetStringField(TEXT("id"));L.CenterM=Vec(O,TEXT("center_m"));KnownStations.Add(L.Id,L.CenterM);Inventory.Loads.Add(L.Id,L);LoadOrder.Insert(L.Id,FMath::Min(LoadOrder.Num(),FCString::Atoi(*L.Id.Right(2))-1));
         FString Rack;if(O->TryGetStringField(TEXT("preferred_storage_rack"),Rack)&&!Rack.IsEmpty())PreferredStorageRacks.Add(L.Id,Rack+TEXT("-"));
@@ -78,7 +130,7 @@ bool ACampusOperations::LoadCampus()
     }
     for(const auto& Pair:Inventory.Loads){const auto P=Pair.Value.CenterM;for(double X:{-.55,0.,.55})for(double Y:{-.55,0.,.55})Graph.Clearance.Obstacles.Add(FVector2D(P.X+X,P.Y+Y));}
     Graph.Clearance.Map=Survey;Graph.Clearance.Spec.Bounds=FBox2D(FVector2D(-39,-11),FVector2D(99,49));Graph.Clearance.Spec.Front=2.05;Graph.Clearance.Spec.Rear=.8;Graph.Clearance.Spec.HalfWidth=.65;Graph.Clearance.Spec.Margin=.15;
-    if(StorageSlots==0||LoadOrder.Num()<ParkingStartM.Num()||Survey.Num()<12){Error=TEXT("Invalid campus record counts");return false;}return true;
+    if(StorageSlots==0||LoadOrder.Num()<InitialVehicles||Survey.Num()<12){Error=TEXT("Invalid campus record counts");return false;}return true;
 }
 void ACampusOperations::RemovePresentation(const FString& Id){for(TActorIterator<AWarehouseMapGroup> I(GetWorld());I;++I)I->RemoveRecord(Id);}
 APalletLoadActor* ACampusOperations::ActivateLoad(const FString& Id)
@@ -98,9 +150,18 @@ void ACampusOperations::BeginPlay()
     for(TActorIterator<AStaticMeshActor> I(GetWorld());I;++I)if(I->ActorHasTag(TEXT("CampusRoad")))Floors.Add(I->GetStaticMeshComponent());
     if(Floors.Num()!=3){Error=TEXT("Campus needs exactly three shared physical floor slabs; rebuild campus map");UE_LOG(LogTemp,Error,TEXT("CAMPUS_INIT %s"),*Error);if(Validation)FinishValidation(false,Error);return;}
     if(Validation&&(TestCase==TEXT("handling")||TestCase==TEXT("vision")))Inventory.Loads[TEXT("PICK-01")].CenterM=FVector(10,18,0);
-    if(Validation&&(TestCase==TEXT("inventory")||TestCase==TEXT("rackvision")))Inventory.Loads[TEXT("PICK-01")].CenterM=Inventory.Slots[TEXT("S01-B1-S-L2-1")].CenterM;
+    if(Validation&&(TestCase==TEXT("inventory")||TestCase==TEXT("rackvision")))
+    {
+        const FString Slot=TestCase==TEXT("rackvision")?TEXT("S01-B1-S-L3-1"):TEXT("S01-B1-S-L2-1");
+        Inventory.Loads[TEXT("PICK-01")].CenterM=Inventory.Slots[Slot].CenterM;
+    }
     if(FleetTest&&(TestCase==TEXT("gate")||TestCase==TEXT("gate_pickup")))Inventory.Loads[TEXT("PICK-01")].CenterM=KnownStations[TEXT("PICK-01")]=FVector(7,4.9,0);
-    if(FleetTest&&(TestCase==TEXT("transfer")||TestCase==TEXT("upper")||TestCase==TEXT("track_recovery")||TestCase==TEXT("board_cycle"))){Inventory.Loads[TEXT("PICK-01")].CenterM=FVector(26.75,6.2,0);KnownStations[TEXT("PICK-01")]=FVector(26.75,6.2,0);ParkingStartM[0]=FVector(23.65,6.2,0);HighTier=TestCase==TEXT("upper");}
+    if(FleetTest&&TestCase==TEXT("obstacle"))
+    {
+        ParkingStartM[0]=FVector(-24,26,0);
+        Inventory.Loads[TEXT("PICK-01")].CenterM=KnownStations[TEXT("PICK-01")]=FVector(-6,26,0);
+    }
+    if(FleetTest&&(TestCase==TEXT("transfer")||TestCase==TEXT("upper")||TestCase==TEXT("track_recovery")||TestCase==TEXT("board_cycle"))){Inventory.Loads[TEXT("PICK-01")].CenterM=FVector(26.75,6.2,0);KnownStations[TEXT("PICK-01")]=FVector(26.75,6.2,0);ParkingStartM[0]=FVector(23.65,6.2,0);SelectedTier=TestCase==TEXT("upper")?3:1;}
     if(FleetTest&&TestCase==TEXT("board_cycle")){Inventory.Loads[TEXT("PICK-02")].CenterM=FVector(26.75,4.8,0);KnownStations[TEXT("PICK-02")]=FVector(26.75,4.8,0);}
     if(FleetTest&&TestCase==TEXT("ops_active_profile"))
     {
@@ -117,18 +178,38 @@ void ACampusOperations::BeginPlay()
     if(FleetTest&&TestCase==TEXT("rack_height_recheck"))ParkingStartM[0]=FVector(26.75,16,0);
     if(FleetTest&&(TestCase==TEXT("rack_transfer")||TestCase==TEXT("rack_height_recheck")))
     {
-        const FString Slot=TestCase==TEXT("rack_transfer")?TEXT("S01-B1-S-L1-1"):TEXT("S01-B1-N-L1-1");
+        const FString Slot=TestCase==TEXT("rack_transfer")?TEXT("S01-B1-S-L2-1"):TEXT("S01-B1-N-L2-1");
         auto& S=Inventory.Slots[Slot];CampusInventory::FLoad L;L.Id=TEXT("LOAD-")+Slot;L.CenterM=S.CenterM;L.Slot=Slot;
         S.Pallet=L.Id;LoadOrder.Add(L.Id);Inventory.Loads.Add(L.Id,L);
     }
     if(FleetTest&&TestCase.StartsWith(TEXT("ops_parallel")))for(int I=0;I<3;++I){const double Y=I==0?8.:I==1?16.:39.;ParkingStartM[I]=FVector(-20,Y,0);Inventory.Loads[LoadOrder[I]].CenterM=FVector(-10,Y,0);KnownStations[LoadOrder[I]]=FVector(-10,Y,0);}
-    if(FleetTest&&TestCase==TEXT("ops_cross")){ParkingStartM[0]=FVector(-24,10,0);ParkingStartM[1]=FVector(-16,5,0);Inventory.Loads[LoadOrder[0]].CenterM=KnownStations[LoadOrder[0]]=FVector(-6,10,0);Inventory.Loads[LoadOrder[1]].CenterM=KnownStations[LoadOrder[1]]=FVector(-12.9,23,0);}
+    if(FleetTest&&TestCase==TEXT("ops_cross"))
+    {
+        // The former crossing now lies inside the inbound staging fixtures.
+        ParkingStartM[0]=FVector(-24,26,0);
+        ParkingStartM[1]=FVector(-16,21,0);
+        Inventory.Loads[LoadOrder[0]].CenterM=KnownStations[LoadOrder[0]]=FVector(-6,26,0);
+        Inventory.Loads[LoadOrder[1]].CenterM=KnownStations[LoadOrder[1]]=FVector(-12.9,39,0);
+    }
+    if(FleetTest&&(TestCase==TEXT("ops_inbound_racks")||TestCase==TEXT("ops_inbound_staging_exit")))
+    {
+        // Start the second wave with real rigid bodies on the staging floor.
+        for(const auto& P:InboundManifest)
+        {
+            Inventory.Depart(P.Load);
+            Inventory.Loads[P.Load].CenterM=Inventory.Slots[P.Stage].CenterM;
+            if(!ActivateLoad(P.Load)){Error=TEXT("Could not initialize staged fixture load");return;}
+        }
+    }
     if(FleetTest&&TestCase==TEXT("ops_six"))InitialVehicles=6;
     if(FleetTest&&TestCase.StartsWith(TEXT("ops_charge"))){ParkingStartM[0]=FVector(-28,5,0);BatterySpec.Resume=.25004;}
     for(int I=0;I<InitialVehicles;++I)
     {
-        const FString Id=FString::Printf(TEXT("AGV-%02d"),I+1),Load=LoadOrder[I];auto* P=ActivateLoad(Load);Inventory.Reserve(Load,Id);
+        const FString Id=FString::Printf(TEXT("AGV-%02d"),I+1),Load=InboundEnabled()?FString():LoadOrder[I];
+        APalletLoadActor* P=nullptr;if(!Load.IsEmpty()){P=ActivateLoad(Load);Inventory.Reserve(Load,Id);}
         FVector Bay=ParkingStartM[I]*100;double Yaw=0;
+        if(FleetTest&&(TestCase==TEXT("ops_inbound_racks")||TestCase==TEXT("ops_inbound_staging_exit")||TestCase==TEXT("ops_inbound_inner_stock"))&&DockLanes.IsValidIndex(I))
+        {Bay=FVector(DockLanes[I].Home,0.)*100.;Yaw=-90.;}
         if(FleetTest&&TestCase==TEXT("rack_height_recheck")&&I==0)Yaw=-90;
         if(Validation&&(TestCase==TEXT("handling")||TestCase==TEXT("vision"))&&I==0){Yaw=EntryYaw;Bay=FVector(1000,1800,0)-FRotator(0,Yaw,0).RotateVector(FVector(TestCase==TEXT("vision")?270.:260.,0,0));}
         if(Validation&&TestCase==TEXT("rackvision")&&I==0){Yaw=90;EntryYaw=90;Bay=Inventory.Loads[TEXT("PICK-01")].CenterM*100-FVector(0,270,195);}
@@ -143,7 +224,7 @@ void ACampusOperations::BeginPlay()
     WriteInventorySnapshot();
     FleetWeb=FWebTelemetryPublisher::Create();if(FleetWeb)FleetWeb->NewRun();
     if(FleetWeb&&BoardEnabled()){TaskInbox=MakeShared<FWebTaskInbox,ESPMode::ThreadSafe>();TaskInbox->Base=FleetWeb->GetBaseUrl();TaskInbox->World=FleetWeb->GetWorldId();TaskInbox->Run=TaskBoard.Run;}
-    Notice=TEXT("Manual campus: TAB vehicle | G target load | END follow | 1-4 inspect");
+    Notice=InboundEnabled()?TEXT("Waiting for wingbody arrival / F to start now"):TEXT("Manual campus: TAB vehicle | G target load | END follow | 1-4 inspect");
     UE_LOG(LogTemp,Display,TEXT("CAMPUS_READY vehicles=%d loads=%d physical_loads=%d slots=%d survey_segments=%d ground_truth_control=0"),Vehicles.Num(),Inventory.Loads.Num(),PhysicalLoads.Num(),Inventory.Slots.Num(),Survey.Num());
 }
 void ACampusOperations::ConfigureVehicle(AStabilityLab& V)
@@ -182,7 +263,8 @@ void ACampusOperations::ReconcileInventory()
         FString Candidate;for(const auto& S:Inventory.Slots)if(FVector2D(Bottom-S.Value.CenterM).Size()<.10&&FMath::Abs(Bottom.Z-S.Value.CenterM.Z)<.025&&P->Deck->GetUpVector().Z>.998){Candidate=S.Key;break;}
         if(Candidate!=L.Slot)Inventory.Depart(L.Id);
         bool Held=P->HasRecentVehicleSupport();for(AStabilityLab* V:Vehicles)if(V->Pallet==P)Held|=V->PayloadState.FilteredN[0]+V->PayloadState.FilteredN[1]>80;
-        if(L.Moving||Candidate.IsEmpty()||Held||!P->HasRecentRackSupport()){StableSince.Remove(L.Id);continue;}
+        const auto* Slot=Inventory.Slots.Find(Candidate);
+        if(L.Moving||!Slot||Held||(Slot->CenterM.Z<.02?!P->HasRecentFloorSupport():!P->HasRecentRackSupport())){StableSince.Remove(L.Id);continue;}
         double& Since=StableSince.FindOrAdd(L.Id,Age);if(Age-Since>.4&&!Inventory.Place(L.Id,Candidate,L.ReservedBy))Notice=TEXT("Placement conflict: ")+L.Id+TEXT(" / ")+Candidate;
     }
 }
@@ -200,7 +282,7 @@ void ACampusOperations::Tick(float Dt)
     Super::Tick(Dt);Age+=Dt;if(!Error.IsEmpty())return;
     if(Age>=NextInventory){NextInventory=Age+.1;ReconcileInventory();}
     if(Age>=NextSnapshot){NextSnapshot=Age+1;WriteInventorySnapshot();}
-    ObserveTraffic();ServiceEnergy(Dt);ServiceTasks(Dt);Traffic.Audit(Age);PublishFleet();if(FleetTest)FleetValidationStep(Dt);
+    ObserveTraffic();ServiceEnergy(Dt);ServiceInbound();ServiceTasks(Dt);Traffic.Audit(Age);PublishFleet();if(FleetTest)FleetValidationStep(Dt);
     if(Validation)ValidateStep(Dt);
 }
 void ACampusOperations::EndPlay(const EEndPlayReason::Type Reason)

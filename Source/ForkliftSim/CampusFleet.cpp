@@ -35,7 +35,11 @@ Mission::FPlan CampusFleet::FGraph::Plan(FVector2D Start,FVector2D Goal) const
 namespace {TArray<FBox2D> Corridors(const TArray<FVector2D>& P,bool Split){TArray<FBox2D> B;for(int I=1;I<P.Num();++I){const int Count=Split?FMath::Max(1,FMath::CeilToInt((P[I]-P[I-1]).Size())):1;for(int K=0;K<Count;++K){FBox2D X(ForceInit);X+=FMath::Lerp(P[I-1],P[I],double(K)/Count);X+=FMath::Lerp(P[I-1],P[I],double(K+1)/Count);X.Min-=FVector2D(2.3,2.3);X.Max+=FVector2D(2.3,2.3);B.Add(X);}}return B;}}
 bool CampusFleet::FTraffic::Acquire(const FString& Owner,const TArray<FVector2D>& Route,double Now)
 {
-    Blocker.Empty();if(Owner.IsEmpty()||Route.Num()<2)return false;const auto Boxes=Corridors(Route,Sections);
+    return AcquireBounds(Owner,Corridors(Route,Sections),Now);
+}
+bool CampusFleet::FTraffic::AcquireBounds(const FString& Owner,const TArray<FBox2D>& Boxes,double Now)
+{
+    Blocker.Empty();if(Owner.IsEmpty()||Boxes.IsEmpty())return false;
     auto Deny=[&](const FString& Other){Blocker=Other;if(Other!=Owner)WaitingFor.Add(Owner,Other);return false;};
     for(auto& C:Claims)if(C.Owner==Owner&&C.Quarantined)return Deny(Owner);
     if(Sections)for(const auto& P:Occupants)if(P.Owner!=Owner)
@@ -48,8 +52,12 @@ bool CampusFleet::FTraffic::Acquire(const FString& Owner,const TArray<FVector2D>
 }
 void CampusFleet::FTraffic::Observe(const FString& Owner,FVector2D Position,bool Fresh,double Now)
 {
- for(auto& P:Occupants)if(P.Owner==Owner){P.Fresh=Fresh;if(Fresh){P.Bounds=FBox2D(Position-FVector2D(2.3,2.3),Position+FVector2D(2.3,2.3));P.Stamp=Now;}return;}
- Occupants.Add({Owner,FBox2D(Position-FVector2D(2.3,2.3),Position+FVector2D(2.3,2.3)),Fresh,Fresh?Now:-1.});
+ ObserveBounds(Owner,FBox2D(Position-FVector2D(2.3,2.3),Position+FVector2D(2.3,2.3)),Fresh,Now);
+}
+void CampusFleet::FTraffic::ObserveBounds(const FString& Owner,const FBox2D& Bounds,bool Fresh,double Now)
+{
+ for(auto& P:Occupants)if(P.Owner==Owner){P.Fresh=Fresh;if(Fresh){P.Bounds=Bounds;P.Stamp=Now;}return;}
+ Occupants.Add({Owner,Bounds,Fresh,Fresh?Now:-1.});
 }
 void CampusFleet::FTraffic::RetainStoppedFootprint(const FString& Owner)
 {

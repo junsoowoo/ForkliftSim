@@ -17,6 +17,10 @@ namespace
 {
     void Write(FArchive& A,const FString& S){FTCHARToUTF8 U(*S);A.Serialize((void*)U.Get(),U.Length());}
     void Number(TSharedRef<FJsonObject> J,const TCHAR* K,double V,bool Valid=true){if(Valid&&FMath::IsFinite(V))J->SetNumberField(K,V);else J->SetField(K,MakeShared<FJsonValueNull>());}
+    SensorDrive::FPose TrackingPose(const AStabilityLab& Lab, SensorDrive::FPose Odometry)
+    {
+        return Lab.bCampusVehicle ? SensorDrive::Compose(Lab.DriveSensors->Model.MapToOdom,Odometry) : Odometry;
+    }
 }
 FPalletPerceptionRig::~FPalletPerceptionRig(){if(Csv)Csv->Close();}
 TSharedPtr<FPalletPerceptionRig> FPalletPerceptionRig::Create(FString& Error)
@@ -58,6 +62,7 @@ void FPalletPerceptionRig::Update(AStabilityLab& Lab)
             SensorDrive::FPose Capture;double H=0.;
             const bool HaveCapture=Lab.DriveSensors&&Lab.DriveSensors->Model.Ready&&
                 Lab.DriveSensors->Model.At(LastFrame.CaptureS,Capture)&&HeightAt(LastFrame.CaptureS,H);
+            if(HaveCapture)Capture=TrackingPose(Lab,Capture);
             auto OpeningAtCapture=[&](const PalletPerception::FDetection& Measured)
             {
                 const FVector2D N(FMath::Cos(Measured.Yaw),FMath::Sin(Measured.Yaw)),T(-N.Y,N.X);
@@ -84,7 +89,7 @@ void FPalletPerceptionRig::Update(AStabilityLab& Lab)
                     // A narrowly searched hypothesis must leave margin to the
                     // insertion alignment limits. Resolve ambiguous edge cases
                     // with the full detector instead of publishing a shifted track.
-                    const auto Current=Lab.DriveSensors->Model.Predicted(Now);
+                    const auto Current=TrackingPose(Lab,Lab.DriveSensors->Model.Predicted(Now));
                     const auto Opening=SensorDrive::Compose(SensorDrive::Inverse(Current),OpeningAtCapture(Attempt));
                     const double VerticalMargin=(Spec.OpeningHeight-Spec.ForkThickness)*.5-.005;
                     const double HeightError=Attempt.CenterZ+H-Height+Spec.CameraOffsetM.Z+.15;
@@ -127,6 +132,7 @@ void FPalletPerceptionRig::Update(AStabilityLab& Lab)
             if(Lab.DriveSensors&&Lab.DriveSensors->Model.Ready)
             {
                 auto Current=Lab.DriveSensors->Model.Predicted(Now);Lab.DriveSensors->Model.At(LastFrame.CaptureS,Current);
+                Current=TrackingPose(Lab,Current);
                 const auto Local=SensorDrive::Compose(SensorDrive::Inverse(Current),{AnchorPlanePoint.X,AnchorPlanePoint.Y,AnchorYaw});double H=Height;HeightAt(LastFrame.CaptureS,H);
                 const FVector Center(Local.X-(Lab.Settings.ForkFaceXM()-.03+Spec.CameraOffsetM.X),Local.Y-Spec.CameraOffsetM.Y,AnchorPlanePoint.Z-H),Normal(FMath::Cos(Local.Yaw),FMath::Sin(Local.Yaw),0),Tangent(-Normal.Y,Normal.X,0);
                 int EvidencePixels=0,SurfacePoints=0;for(uint8 V:LastFrame.Validity)EvidencePixels+=V==uint8(DepthCamera::EValidity::Valid)||V==uint8(DepthCamera::EValidity::TooClose);
@@ -156,7 +162,7 @@ void FPalletPerceptionRig::Update(AStabilityLab& Lab)
     }
     if((HaveAnchor||TerminalRanges)&&Enabled&&HeightValid&&Lab.DriveSensors&&Lab.DriveSensors->Model.Ready&&(Now-Detection.CaptureS<=Spec.TrackMaxS||TerminalRanges))
     {
-        const auto Current=Lab.DriveSensors->Model.Predicted(Now);const double Distance=FVector2D(Current.X-AnchorBody.X,Current.Y-AnchorBody.Y).Size();
+        const auto Current=TrackingPose(Lab,Lab.DriveSensors->Model.Predicted(Now));const double Distance=FVector2D(Current.X-AnchorBody.X,Current.Y-AnchorBody.Y).Size();
         if(Distance<=Spec.TrackMaxDistanceM)
         {
             const auto Local=SensorDrive::Compose(SensorDrive::Inverse(Current),{AnchorPlanePoint.X,AnchorPlanePoint.Y,AnchorYaw});P=FVector(Local.X-(Lab.Settings.ForkFaceXM()-.03)-Spec.CameraOffsetM.X,Local.Y-Spec.CameraOffsetM.Y,AnchorPlanePoint.Z-Height);Yaw=Local.Yaw;Tracked=true;UncertaintyM=.025+.06*Distance+.003*(Now-Detection.CaptureS);
@@ -171,9 +177,15 @@ void FPalletPerceptionRig::Update(AStabilityLab& Lab)
         if(I>=4){SignalsFresh&=M.MeasurementValid(I,Now);In.Presence[I-4]=M.Channels[I].Last.Detected;}
         else if(I<2)Blocked|=M.Channels[I].Last.Reading==ProximitySensor::EReading::TooClose;
     }
-    OffsetY=P.Y+Spec.CameraOffsetM.Y;OffsetZ=P.Z+Spec.CameraOffsetM.Z+.15;
-    const double LateralMargin=(Spec.OpeningWidth-Spec.ForkWidth)*.5-.01,VerticalMargin=(Spec.OpeningHeight-Spec.ForkThickness)*.5-.005;
-    Aligned=!Blocked&&(In.VisionFresh||Tracked)&&FMath::Abs(OffsetY)<LateralMargin&&FMath::Abs(OffsetZ)<VerticalMargin&&FMath::Abs(Yaw)<FMath::DegreesToRadians(8.);
+    OffsetY=P.Y+Spec.CameraOffsetM.Y;OffsetZ=P.Z+Spec.CameraOffsetM.Z+.15;YawError=Yaw;
+    const double LateralMargin=(Spec.OpeningWidth-Spec.ForkWidth)*.5-.01;
+    const double VerticalClearance=(Spec.OpeningHeight-Spec.ForkThickness)*.5;
+    // The encoder's 1 mm variation can cross the entry threshold while the
+    // same opening stays locked. Keep a geometric clearance reserve in both states.
+    const bool AlignedInsertion=Aligned&&Locked&&Handling&&Handling->Model.Active&&Handling->Model.State==TEXT("insert")&&
+        Handling->Model.TrackGapSince<0&&Handling->Model.HeightRecheckSince<0;
+    Aligned=!Blocked&&(In.VisionFresh||Tracked)&&FMath::Abs(OffsetY)<LateralMargin&&
+        PalletPerception::WithinOpeningHeight(OffsetZ,VerticalClearance,AlignedInsertion)&&FMath::Abs(Yaw)<FMath::DegreesToRadians(8.);
     const FVector N(FMath::Cos(Yaw),FMath::Sin(Yaw),0);const double D=N.X*P.X+N.Y*P.Y;
     for(int I=0;I<2;++I){const double ForkY=(I?1:-1)*Spec.ForkSpacing*.5-Spec.CameraOffsetM.Y;Depth[I]=Spec.ForkLength+.03-Spec.CameraOffsetM.X-(D-N.Y*ForkY)/FMath::Max(.5,N.X);In.Depth[I]=Depth[I];}
     RangeFused=false;

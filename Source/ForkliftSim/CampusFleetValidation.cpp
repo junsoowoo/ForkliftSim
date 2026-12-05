@@ -4,6 +4,7 @@
 #include "ForkActor.h"
 #include "HandlingControl.h"
 #include "LidarSafety.h"
+#include "LidarTopView.h"
 #include "DynamicsSensors.h"
 #include "PalletPerception.h"
 #include "Misc/FileHelper.h"
@@ -28,6 +29,59 @@ void ACampusOperations::FleetValidationStep(float Dt)
         FString Text;FJsonSerializer::Serialize(J,TJsonWriterFactory<>::Create(&Text));const FString Folder=FPaths::ProjectSavedDir()/TEXT("Validation/Campus");IFileManager::Get().MakeDirectory(*Folder,true);FFileHelper::SaveStringToFile(Text,*(Folder/(TEXT("Fleet-")+TestCase+TEXT(".json"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
         UE_LOG(LogTemp,Display,TEXT("CAMPUS_FLEET %s case=%s sim_s=%.2f reason=%s notice=%s"),Pass?TEXT("PASS"):TEXT("FAIL"),*TestCase,Age,*Why,*Notice);TestStage=99;FGenericPlatformMisc::RequestExitWithStatus(false,Pass?0:1);
     };
+    if(TestCase==TEXT("lidar_topview_motion"))
+    {
+        if(Age>12){Finish(false,TEXT("moving target top-view timeout"));return;}
+        if(!V->VehicleGuard||Age<1)return;
+        auto& Sensor=V->VehicleGuard->Sensor;
+        auto Frame=LidarTopView::Read(Sensor,V->TimeS);
+        const auto HasTargetAt=[&](double Side)
+        {
+            return Frame.Points.ContainsByPredicate([&](const LidarTopView::FPoint& P)
+            {
+                return FMath::Abs(P.BodyM.X-3.8)<.38&&FMath::Abs(P.BodyM.Y-Side)<.34;
+            });
+        };
+        auto Capture=[&](const TCHAR* Name)
+        {
+            const FString File=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("Validation/Campus")/Name);
+            FScreenshotRequest::RequestScreenshot(File,true,false);
+        };
+        const auto WorldPoint=[&](double Side){return V->CampusSpawn.TransformPosition(FVector(380,Side*100,85));};
+        if(TestStage==0)
+        {
+            if(!Frame.Fresh[0]||!Frame.Fresh[1])return;
+            if(HasTargetAt(-1.4)||HasTargetAt(0)||HasTargetAt(1.4)){Finish(false,TEXT("moving test lane starts obstructed"));return;}
+            auto* Target=GetWorld()->SpawnActor<AStaticMeshActor>(WorldPoint(-1.4),FRotator::ZeroRotator);
+            V->GuardObstacle=Target;
+            auto* Body=Target->GetStaticMeshComponent();
+            Body->SetMobility(EComponentMobility::Movable);
+            Body->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));
+            Body->SetWorldScale3D(FVector(.44,.44,1.7));
+            Body->SetCollisionProfileName(TEXT("BlockAll"));
+            TestStage=1;
+        }
+        else if(TestStage==1&&HasTargetAt(-1.4))
+        {
+            Capture(TEXT("LidarTopView-left.png"));
+            TestStage=2;StageStarted=Age;
+        }
+        else if(TestStage==2||TestStage==3)
+        {
+            const double Elapsed=Age-StageStarted;
+            const double Side=FMath::Clamp(-1.4+Elapsed,-1.4,1.4);
+            V->GuardObstacle->SetActorLocation(WorldPoint(Side),false,nullptr,ETeleportType::TeleportPhysics);
+            if(TestStage==2&&Elapsed>1.25&&HasTargetAt(0)&&!HasTargetAt(-1.4))TestStage=3;
+            if(TestStage==3&&Elapsed>3&&HasTargetAt(1.4)&&!HasTargetAt(0)&&!HasTargetAt(-1.4))
+            {
+                Capture(TEXT("LidarTopView-right.png"));
+                Sensor.ManualOutage=true;TestStage=4;
+            }
+        }
+        else if(TestStage==4&&!Frame.Fresh[0]&&!Frame.Fresh[1])
+            Finish(Frame.Points.IsEmpty(),TEXT("live physical returns moved left to right without a trail and cleared when scans went stale"));
+        return;
+    }
     if(V->PalletRecognition){SawVision|=V->PalletRecognition->Detection.Valid;SawFull|=V->PalletRecognition->Decision.ConfirmedFull;}MaxForkLoad=FMath::Max(MaxForkLoad,V->PayloadState.FilteredN[0]+V->PayloadState.FilteredN[1]);MaxWheelLoad=FMath::Max(MaxWheelLoad,V->TiltDeg);
     if(TestCase==TEXT("performance")){if(Age>12)Finish(true,TEXT("idle 3-vehicle rendered measurement; report FPS and sim/wall separately"));return;}
     if(TestStage==0&&Age>3)
@@ -36,15 +90,16 @@ void ACampusOperations::FleetValidationStep(float Dt)
         {
             if(TestCase==TEXT("rack_transfer")||TestCase==TEXT("rack_height_recheck"))
             {
-                if(SelectLoad(TestCase==TEXT("rack_transfer")?TEXT("LOAD-S01-B1-S-L1-1"):TEXT("LOAD-S01-B1-N-L1-1")))QueueSelected();
+                if(SelectLoad(TestCase==TEXT("rack_transfer")?TEXT("LOAD-S01-B1-S-L2-1"):TEXT("LOAD-S01-B1-N-L2-1")))QueueSelected();
             }
-            else if(TestCase==TEXT("transfer")||TestCase==TEXT("upper")||TestCase==TEXT("track_recovery")||TestCase==TEXT("full_transfer")||TestCase==TEXT("gate_pickup"))QueueSelected();
+            else if(TestCase==TEXT("transfer")||TestCase==TEXT("upper")||TestCase==TEXT("track_recovery")||TestCase==TEXT("full_transfer")||TestCase==TEXT("gate_pickup")||TestCase==TEXT("obstacle"))QueueSelected();
             else QueueAll();
         }
         if(!Jobs.IsEmpty()){StartPosition=V->Chassis->GetActorLocation();TestStage=.5;StageStarted=Age;}
         if(Age>12){Finish(false,TEXT("queue_not_accepted"));return;}
     }
-    auto* J=Job(V->VehicleId);if(!J)return;
+    auto* J=Job(V->VehicleId);
+    if(!J){if(Age>12)Finish(false,TEXT("selected vehicle did not receive a job: ")+Notice);return;}
     if(TestCase==TEXT("gate_pickup"))
     {
         if(J->Held()){Finish(false,J->Reason);return;}
@@ -123,10 +178,12 @@ void ACampusOperations::FleetValidationStep(float Dt)
     }
     else if(TestCase==TEXT("obstacle")||TestCase==TEXT("resume"))
     {
-        if(TestStage==.5&&J->Travelling()&&BodySpeedMps>=.85&&V->SpeedMps>=.8)
+        const double TriggerMps=TestCase==TEXT("obstacle")?5./3.6:.85;
+        if(TestStage==.5&&J->Travelling()&&BodySpeedMps>=TriggerMps&&V->SpeedMps>=TriggerMps-.05)
         {
             TestObstacleEntryMps=BodySpeedMps;
-            TestStage=1;StageStarted=Age;StartPosition=V->Chassis->GetActorLocation();TestDepth=0;FinalRise=0;V->GuardObstacle=GetWorld()->SpawnActor<AStaticMeshActor>(V->Chassis->GetActorLocation()+FVector(355,0,-24),FRotator::ZeroRotator);auto* B=V->GuardObstacle->GetStaticMeshComponent();B->SetMobility(EComponentMobility::Movable);B->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));B->SetWorldScale3D(FVector(.3,1.2,.5));B->SetCollisionProfileName(TEXT("BlockAll"));
+            const double ObstacleOffsetCm=TestCase==TEXT("obstacle")?420.:355.;
+            TestStage=1;StageStarted=Age;StartPosition=V->Chassis->GetActorLocation();TestDepth=0;FinalRise=0;V->GuardObstacle=GetWorld()->SpawnActor<AStaticMeshActor>(V->Chassis->GetActorLocation()+FVector(ObstacleOffsetCm,0,-24),FRotator::ZeroRotator);auto* B=V->GuardObstacle->GetStaticMeshComponent();B->SetMobility(EComponentMobility::Movable);B->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));B->SetWorldScale3D(FVector(.3,1.2,.5));B->SetCollisionProfileName(TEXT("BlockAll"));
         }
         if(TestStage==1)
         {const bool Still=FMath::Abs(V->SpeedMps)<.03&&FMath::Abs(V->LateralMps)<.03;FinalRise=Still?FinalRise+Dt:0;TestDepth=FMath::Max(TestDepth,(V->Chassis->GetActorLocation()-StartPosition).Size()/100.);if(V->GuardObstacle){const double Front=V->GuardObstacle->GetActorLocation().X/100.-.15;for(AForkTineActor* T:V->Fork->Tines)TestMinClearance=FMath::Min(TestMinClearance,Front-T->Tip().X/100.);}}

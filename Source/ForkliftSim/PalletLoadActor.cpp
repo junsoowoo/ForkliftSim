@@ -119,7 +119,7 @@ bool FPayloadSettings::CampusDeckProxy(FBox& Bounds,double& GridVolume) const
 }
 void APalletLoadActor::Configure(const FPayloadSettings& S)
 {
-    LastRackSupportS=LastVehicleSupportS=-1;LastRackImpulseNs=0;
+    LastRackSupportS=LastVehicleSupportS=LastFloorSupportS=-1;LastRackImpulseNs=0;
     int ContactPartCount=S.BoardSizesM.Num();
     bool UsedDeckProxy=false;
     auto Mat=[&](double Mu) { auto* M=Vehicle3D::Material(this,Mu); M->SleepLinearVelocityThreshold=0; M->SleepAngularVelocityThreshold=0; M->SleepCounterThreshold=MAX_int32; return M; };
@@ -210,8 +210,16 @@ void APalletLoadActor::OnStaticSupport(UPrimitiveComponent*,AActor* OtherActor,U
 {
     if(OtherActor&&OtherActor->GetOwner()&&OtherActor->GetOwner()->IsA<AStabilityLab>()&&Impulse.Z>.01)
     {LastVehicleSupportS=GetWorld()->GetTimeSeconds();LastVehicleSupportPoint=Deck->GetComponentLocation();}
-    if(OtherPart&&OtherPart->Mobility==EComponentMobility::Static&&OtherActor&&!OtherActor->ActorHasTag(TEXT("CampusRoad"))&&Impulse.Z>.01)
-    {LastRackSupportS=GetWorld()->GetTimeSeconds();LastRackSupportPoint=Deck->GetComponentLocation();LastRackImpulseNs=Impulse.Z/100.;}
+    if(OtherPart&&OtherPart->Mobility==EComponentMobility::Static&&OtherActor&&Impulse.Z>.01)
+    {
+        if(OtherActor->ActorHasTag(TEXT("CampusRoad")))
+        {LastFloorSupportS=GetWorld()->GetTimeSeconds();LastFloorSupportPoint=Deck->GetComponentLocation();}
+        else{LastRackSupportS=GetWorld()->GetTimeSeconds();LastRackSupportPoint=Deck->GetComponentLocation();LastRackImpulseNs=Impulse.Z/100.;}
+    }
+}
+bool APalletLoadActor::HasRecentFloorSupport() const
+{
+    return LastFloorSupportS>=0&&GetWorld()->GetTimeSeconds()-LastFloorSupportS<.3&&FVector::Dist(Deck->GetComponentLocation(),LastFloorSupportPoint)<5;
 }
 bool APalletLoadActor::HasRecentRackSupport() const
 {

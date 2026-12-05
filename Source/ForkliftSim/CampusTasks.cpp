@@ -37,7 +37,8 @@ void ACampusOperations::LoadTaskConfig()
 bool ACampusOperations::AddTasks(const TArray<WarehouseTasks::FRequest>& Requests,TArray<FString>& Ids,FString& Why)
 {
  if(!BoardEnabled()){Why=TEXT("task_board_disabled_in_legacy_fixture");return false;}
- for(const auto& R:Requests){const auto* L=Inventory.Loads.Find(R.Load);const auto* D=Inventory.Slots.Find(R.Destination);if(!L||L->Moving||(!R.Destination.IsEmpty()&&(!D||D->SourceOnly||R.Destination==L->Slot))){Why=TEXT("unknown_busy_load_or_invalid_destination:")+R.Load;return false;}
+ for(const auto& R:Requests){const auto* L=Inventory.Loads.Find(R.Load);const auto* D=Inventory.Slots.Find(R.Destination);if(!L||L->Moving||(!R.Destination.IsEmpty()&&(!D||D->SourceOnly||D->Tier<1||R.Destination==L->Slot))){Why=TEXT("unknown_busy_load_or_invalid_destination:")+R.Load;return false;}
+  if(InboundEnabled()&&(InboundPhase<3||InboundPhase==5)&&InboundManifest.ContainsByPredicate([&](const FInboundPallet& P){return P.Load==R.Load;})){Why=TEXT("inbound_batch_manages_load:")+R.Load;return false;}
   if(!R.PreferredVehicle.IsEmpty()&&!Vehicles.ContainsByPredicate([&](const auto& V){return V->VehicleId==R.PreferredVehicle;})){Why=TEXT("unknown_preferred_vehicle");return false;}
   for(const auto& P:Jobs)if(P.Value.Engaged&&P.Value.Load==R.Load){Why=TEXT("load_already_in_vehicle_job");return false;}}
  if(!TaskBoard.Add(Requests,Age,Ids,Why))return false;Why=FString::Printf(TEXT("Registered %d tasks; waiting for eligible vehicle"),Ids.Num());SaveTasks();return true;
@@ -56,7 +57,7 @@ void ACampusOperations::ConsumeTaskCommands()
   {
    const TArray<TSharedPtr<FJsonValue>>* A=nullptr;TArray<WarehouseTasks::FRequest> Requests;bool Valid=J->TryGetArrayField(TEXT("tasks"),A)&&A->Num()>0&&A->Num()<=10;
    if(Valid)for(const auto& V:*A){if(V->Type!=EJson::Object){Valid=false;break;}auto O=V->AsObject();WarehouseTasks::FRequest R;double Priority=0,Tier=1;
-    if(!O->TryGetStringField(TEXT("load_id"),R.Load)||!O->TryGetStringField(TEXT("destination"),R.Destination)||!O->TryGetNumberField(TEXT("priority"),Priority)||Priority!=FMath::FloorToDouble(Priority)||Priority<0||Priority>9||!O->TryGetNumberField(TEXT("tier"),Tier)||(Tier!=1&&Tier!=2)){Valid=false;break;}R.Priority=int(Priority);R.Tier=int(Tier);Requests.Add(R);}
+    if(!O->TryGetStringField(TEXT("load_id"),R.Load)||!O->TryGetStringField(TEXT("destination"),R.Destination)||!O->TryGetNumberField(TEXT("priority"),Priority)||Priority!=FMath::FloorToDouble(Priority)||Priority<0||Priority>9||!O->TryGetNumberField(TEXT("tier"),Tier)||Tier!=FMath::FloorToDouble(Tier)||Tier<1||Tier>3){Valid=false;break;}R.Priority=int(Priority);R.Tier=int(Tier);Requests.Add(R);}
    if(Valid)Accepted=AddTasks(Requests,Ids,Why);else Why=TEXT("invalid_batch_schema");
   }
   else if(Kind==TEXT("cancel_pending")){FString IdToCancel;if(J->TryGetStringField(TEXT("task_id"),IdToCancel))Accepted=TaskBoard.CancelPending(IdToCancel,Age,Why);else Why=TEXT("missing_task_id");}
@@ -77,7 +78,9 @@ void ACampusOperations::ServiceTasks(double Dt)
  }
  if(BoardAuto&&Age>=NextDispatch)
  {
-  NextDispatch=Age+.5;PlanningBudget=8;ScheduleCharges();auto Order=TaskBoard.PendingOrder();
+  NextDispatch=Age+.5;PlanningBudget=8;
+  if(!InboundEnabled()||(InboundPhase>=2&&InboundPhase!=5))ScheduleCharges();
+  auto Order=TaskBoard.PendingOrder();
   if(!Order.IsEmpty())for(AStabilityLab* V:Vehicles)if(ReadyForTask(*V))Inventory.Release(V->CampusLoadId,V->VehicleId);
   for(int Index:Order)
   {
@@ -85,7 +88,7 @@ void ACampusOperations::ServiceTasks(double Dt)
    for(AStabilityLab* V:Vehicles)if(ReadyForTask(*V)&&(T.PreferredVehicle.IsEmpty()||T.PreferredVehicle==V->VehicleId))
    {
     CampusFleet::FJob Plan;FString CandidateReason;
-    if(!BuildJob(*V,T.Load,T.Destination,T.Tier==2,Plan,CandidateReason)){Why=CandidateReason;continue;}
+    if(!BuildJob(*V,T.Load,T.Destination,T.Tier,Plan,CandidateReason)){Why=CandidateReason;continue;}
     const double Cost=(Plan.ToPick.Length+Plan.ToReturn.Length)/CampusFleet::EmptyCruiseMps
         +Plan.ToDrop.Length/CampusFleet::LoadedCruiseMps+90.;
     if(Cost<Score){Score=Cost;Best=V;BestJob=Plan;}
@@ -102,12 +105,16 @@ void ACampusOperations::ServiceTasks(double Dt)
 TSharedRef<FJsonObject> ACampusOperations::TasksTelemetry() const
 {
  auto J=MakeShared<FJsonObject>();J->SetStringField(TEXT("source"),TEXT("unreal_task_board_v1"));J->SetStringField(TEXT("qualification_case"),FleetTest?TestCase:TEXT(""));J->SetNumberField(TEXT("schema"),1);J->SetStringField(TEXT("run_id"),TaskBoard.Run);J->SetStringField(TEXT("scenario_id"),TaskBoard.Scenario);J->SetBoolField(TEXT("enabled"),BoardEnabled());J->SetBoolField(TEXT("auto_dispatch"),BoardAuto);J->SetNumberField(TEXT("sim_s"),Age);J->SetNumberField(TEXT("cargo_mass_kg"),PayloadSpec.CargoMassKg);J->SetNumberField(TEXT("tyre_mu_initial"),ScenarioTyre);J->SetNumberField(TEXT("road_mu_initial"),ScenarioRoad);J->SetStringField(TEXT("velocity_residual_definition"),TEXT("Time above 0.05 m/s difference between wheel and scan-derived body velocity vectors. Includes sensor/filter lag, not direct tyre-contact slip."));J->SetStringField(TEXT("distance_definition"),TEXT("Integral of fresh LiDAR-registration speed; excludes gaps and low-speed noise. Not ground-truth distance."));J->SetStringField(TEXT("assignment_policy"),TEXT("priority descending, FIFO; minimum nominal route travel time among eligible vehicles; fixed handling allowance, not learned/OEM cycle prediction"));
+ J->SetStringField(TEXT("inbound_phase"),InboundState());
+ J->SetNumberField(TEXT("inbound_wave"),InboundPhase==1?InboundWave+1:InboundPhase==2?InboundWaves-InboundWave:0);
+ J->SetNumberField(TEXT("inbound_waves"),InboundWaves);
+ J->SetNumberField(TEXT("peak_truck_withdraw_moving"),PeakDockWithdraw);
  TArray<TSharedPtr<FJsonValue>> A;double Cycle=0,Lead=0,Wait=0,Distance=0,Held=0,Slip=0;int Complete=0,Failed=0,Pending=0,Active=0,Cancelled=0,Interrupted=0,Stops=0;
  for(const auto& T:TaskBoard.Tasks){A.Add(MakeShared<FJsonValueObject>(TaskJson(T,Age)));Complete+=T.State==TEXT("completed");Failed+=T.State==TEXT("failed");Pending+=T.Pending();Cancelled+=T.State==TEXT("cancelled");Interrupted+=T.State==TEXT("interrupted");Active+=!T.Terminal()&&!T.Pending();if(T.State==TEXT("completed")){Cycle+=T.Ended-T.Assigned;Lead+=T.Ended-T.Created;Wait+=T.QueueWait+T.TrafficWait;}Distance+=T.Distance;Held+=T.Held;Slip+=T.SlipS;Stops+=T.Stops;}
  J->SetArrayField(TEXT("tasks"),A);auto K=MakeShared<FJsonObject>();struct N{const TCHAR* K;double V;};for(const auto& F:TArray<N>{{TEXT("submitted"),double(TaskBoard.Tasks.Num())},{TEXT("pending"),double(Pending)},{TEXT("active"),double(Active)},{TEXT("completed"),double(Complete)},{TEXT("failed"),double(Failed)},{TEXT("cancelled"),double(Cancelled)},{TEXT("interrupted"),double(Interrupted)},{TEXT("stop_events"),double(Stops)},{TEXT("distance_est_m"),Distance},{TEXT("held_s"),Held},{TEXT("velocity_residual_s"),Slip},{TEXT("throughput_per_sim_hour"),Age>0?Complete*3600./Age:0}})K->SetNumberField(F.K,F.V);
  if(Complete){K->SetNumberField(TEXT("mean_cycle_s"),Cycle/Complete);K->SetNumberField(TEXT("mean_lead_s"),Lead/Complete);K->SetNumberField(TEXT("mean_wait_s"),Wait/Complete);}if(Complete+Failed)K->SetNumberField(TEXT("resolved_success_fraction"),double(Complete)/(Complete+Failed));J->SetObjectField(TEXT("kpi"),K);
  A.Reset();for(AStabilityLab* V:Vehicles){double Busy=0,Waiting=0;for(const auto& T:TaskBoard.Tasks)if(T.Vehicle==V->VehicleId){Busy+=T.Travel+T.Handling;Waiting+=T.TrafficWait+T.Held;}auto O=MakeShared<FJsonObject>();O->SetStringField(TEXT("vehicle_id"),V->VehicleId);O->SetNumberField(TEXT("busy_s"),Busy);O->SetNumberField(TEXT("wait_s"),Waiting);O->SetNumberField(TEXT("utilization_fraction"),Age>0?FMath::Clamp(Busy/Age,0.,1.):0);A.Add(MakeShared<FJsonValueObject>(O));}J->SetArrayField(TEXT("vehicles"),A);
- A.Reset();for(const auto& Id:LoadOrder){const auto& L=Inventory.Loads[Id];auto O=MakeShared<FJsonObject>();O->SetStringField(TEXT("id"),Id);O->SetStringField(TEXT("slot"),L.Slot);O->SetBoolField(TEXT("moving"),L.Moving);O->SetStringField(TEXT("reserved_by"),L.ReservedBy);A.Add(MakeShared<FJsonValueObject>(O));}J->SetArrayField(TEXT("loads"),A);
+ A.Reset();for(const auto& Id:LoadOrder){const auto& L=Inventory.Loads[Id];auto O=MakeShared<FJsonObject>();O->SetStringField(TEXT("id"),Id);O->SetStringField(TEXT("slot"),L.Slot);O->SetBoolField(TEXT("moving"),L.Moving);O->SetBoolField(TEXT("managed_inbound"),InboundEnabled()&&(InboundPhase<3||InboundPhase==5)&&InboundManifest.ContainsByPredicate([&](const FInboundPallet& P){return P.Load==Id;}));O->SetStringField(TEXT("reserved_by"),L.ReservedBy);A.Add(MakeShared<FJsonValueObject>(O));}J->SetArrayField(TEXT("loads"),A);
  A.Reset();for(int I=FMath::Max(0,TaskBoard.Events.Num()-100);I<TaskBoard.Events.Num();++I){const auto& E=TaskBoard.Events[I];auto O=MakeShared<FJsonObject>();O->SetNumberField(TEXT("sim_s"),E.Time);O->SetStringField(TEXT("task_id"),E.Task);O->SetStringField(TEXT("state"),E.State);O->SetStringField(TEXT("reason"),E.Reason);A.Add(MakeShared<FJsonValueObject>(O));}J->SetArrayField(TEXT("events"),A);J->SetArrayField(TEXT("command_receipts"),CommandReceipts);J->SetObjectField(TEXT("energy"),EnergyTelemetry());J->SetStringField(TEXT("traffic_policy"),Traffic.Sections?TEXT("section_windows"):TEXT("whole_job"));J->SetNumberField(TEXT("peak_measured_moving"),PeakMoving);return J;
 }
 void ACampusOperations::SaveTasks()

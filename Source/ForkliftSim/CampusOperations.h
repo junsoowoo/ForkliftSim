@@ -29,7 +29,22 @@ public:
     TMap<FString,FVector> SlotApproaches;TMap<FString,double> SlotYaws;
     TMap<FString,FVector> KnownStations;TMap<FString,FVector2D> SlotBeamSides;
     TMap<FString,FString> PreferredStorageRacks;
-    bool HighTier=false,FleetTest=false;int JobNumber=0;double NextFleetWeb=0;
+    int SelectedTier=1;bool FleetTest=false;int JobNumber=0;double NextFleetWeb=0;
+    struct FInboundPallet {FString Load,Truck,Stage,Storage;int Lane=INDEX_NONE,Wave=INDEX_NONE;};
+    struct FDockLane {FVector2D Home;FBox2D Bounds;};
+    TArray<FDockLane> DockLanes;
+    FVector2D StagingExit=FVector2D::ZeroVector,ParkingFeed=FVector2D::ZeroVector;
+    TArray<FInboundPallet> InboundManifest;
+    int InboundPhase=0;
+    int InboundWave=0,InboundWaves=0;
+    int PeakDockWithdraw=0;
+    bool InboundEnabled() const;
+    void StartInbound();
+    void QueueInboundStorage();
+    bool QueueInboundWave(bool Unloading);
+    void ServiceInbound();
+    bool PositionInboundFleet();
+    FString InboundState() const;
     TSharedPtr<class FWebTelemetryPublisher,ESPMode::ThreadSafe> FleetWeb;
     CampusFleet::FJob* Job(const FString& Vehicle){return Jobs.Find(Vehicle);}
     WarehouseTasks::FBoard TaskBoard;TArray<TSharedPtr<FJsonValue>> CommandReceipts;TMap<FString,TSharedPtr<FJsonObject>> SeenCommands;
@@ -41,11 +56,12 @@ public:
     bool BoardEnabled() const{return !Validation&&(!FleetTest||TestCase.StartsWith(TEXT("board_"))||TestCase.StartsWith(TEXT("ops_")));}
     TArray<FVector2D> TrafficRoute(const AStabilityLab& V,const CampusFleet::FJob& J) const;
     bool ClaimRoute(const AStabilityLab& V,const CampusFleet::FJob& J);
+    bool WithinDockLane(const AStabilityLab& V,const CampusFleet::FJob& J) const;
     void ObserveTraffic();void LoadOperationsConfig();void ServiceEnergy(double Dt);void ScheduleCharges();bool UpdateCharge(AStabilityLab& V,CampusFleet::FJob& J,double Dt);
     bool BatteryReady(const AStabilityLab& V) const;
     TSharedRef<FJsonObject> EnergyTelemetry() const;
     void OperationsValidation(float Dt);
-    bool BuildJob(AStabilityLab& V,const FString& Load,const FString& Destination,bool High,CampusFleet::FJob& Out,FString& Why) const;
+    bool BuildJob(AStabilityLab& V,const FString& Load,const FString& Destination,int Tier,CampusFleet::FJob& Out,FString& Why) const;
     bool CommitJob(AStabilityLab& V,CampusFleet::FJob Plan,FString& Why);
     bool ReadyForTask(const AStabilityLab& V,bool ForCharge=false) const;
     mutable TMap<FString,Mission::FPlan> AssignmentPlans;mutable int PlanningBudget=8;
@@ -71,6 +87,6 @@ public:
     static ACampusOperations* Find(UWorld* World);
 private:
     TArray<FVector> IdleStart;double TestStage=0,StageStarted=0,TestDepth=0,LastLoggedStage=-1,TestMinClearance=1e9;
-    double TestPeakLoadedMps=0,TestPeakEmptyMps=0,TestObstacleEntryMps=0;
+    double TestPeakLoadedMps=0,TestPeakEmptyMps=0,TestObstacleEntryMps=0,TestLoadedCruiseS=0;
     bool LoadCampus();void ValidateStep(float Dt);void FinishValidation(bool Pass,const FString& Reason);
 };

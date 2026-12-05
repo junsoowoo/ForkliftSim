@@ -37,6 +37,9 @@ public:
     FString InventoryPalletId,InventoryCargoId;
     UFUNCTION() void OnStaticSupport(UPrimitiveComponent* Part,AActor* OtherActor,UPrimitiveComponent* OtherPart,FVector Impulse,const FHitResult& Hit);
     bool HasRecentRackSupport() const;bool HasRecentVehicleSupport() const;
+    bool HasRecentFloorSupport() const;
+    double LastFloorSupportS=-1;
+    FVector LastFloorSupportPoint=FVector::ZeroVector;
     void Configure(const FPayloadSettings& S);
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     FVector LoadCOM() const;

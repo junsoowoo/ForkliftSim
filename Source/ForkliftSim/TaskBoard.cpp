@@ -3,7 +3,7 @@ bool WarehouseTasks::FBoard::Add(const TArray<FRequest>& R,double Now,TArray<FSt
 {
  Ids.Reset();if(R.IsEmpty()||R.Num()>10||Tasks.Num()+R.Num()>200){Error=TEXT("batch_1_to_10_session_limit_200");return false;}
  TSet<FString> Loads;for(const auto& T:Tasks)if(T.OwnsLoad())Loads.Add(T.Load);
- for(const auto& V:R){if(V.Load.IsEmpty()||V.Priority<0||V.Priority>9||(V.Tier!=1&&V.Tier!=2)||Loads.Contains(V.Load)){Error=TEXT("invalid_or_duplicate_open_load:")+V.Load;return false;}Loads.Add(V.Load);}
+ for(const auto& V:R){if(V.Load.IsEmpty()||V.Priority<0||V.Priority>9||V.Tier<1||V.Tier>3||Loads.Contains(V.Load)){Error=TEXT("invalid_or_duplicate_open_load:")+V.Load;return false;}Loads.Add(V.Load);}
  for(const auto& V:R){FTask T;T.Id=FString::Printf(TEXT("TASK-%04d"),++Number);T.Load=V.Load;T.Destination=V.Destination;T.PreferredVehicle=V.PreferredVehicle;T.Priority=V.Priority;T.Tier=V.Tier;T.Created=T.Updated=Now;Tasks.Add(T);Ids.Add(T.Id);Event(Tasks.Last(),TEXT("pending"),TEXT("registered"),Now);}return true;
 }
 void WarehouseTasks::FBoard::Event(FTask& T,const FString& State,const FString& Reason,double Now)

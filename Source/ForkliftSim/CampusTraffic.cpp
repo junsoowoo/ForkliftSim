@@ -1,8 +1,33 @@
 #include "CampusOperations.h"
 #include "StabilityLab.h"
 #include "SensorDrive.h"
+#include "HandlingControl.h"
+namespace
+{
+ FBox2D DockFootprint(const SensorDrive::FPose& Pose)
+ {
+  const double C=FMath::Abs(FMath::Cos(Pose.Yaw)),S=FMath::Abs(FMath::Sin(Pose.Yaw));
+  const FVector2D Center(Pose.X,Pose.Y),Extent(2.18*C+.68*S,2.18*S+.68*C);
+  return FBox2D(Center-Extent,Center+Extent);
+ }
+}
+bool ACampusOperations::WithinDockLane(const AStabilityLab& V,const CampusFleet::FJob& J) const
+{
+ const auto Footprint=DockFootprint(V.DriveSensors->Model.MapPose(V.TimeS));
+ const auto& Lane=DockLanes[J.DockLane].Bounds;
+ return Lane.IsInside(Footprint.Min)&&Lane.IsInside(Footprint.Max);
+}
 TArray<FVector2D> ACampusOperations::TrafficRoute(const AStabilityLab& V,const CampusFleet::FJob& J) const
 {
+ if(J.ReserveWholeRoute)
+ {
+  // Shared warehouse travel reserves the loading and return paths together.
+  TArray<FVector2D> Route=J.ToPick.Points;
+  Route.Add(FVector2D(J.PickCenter));Route.Add(J.Pickup);
+  Route.Append(J.ToDrop.Points);Route.Add(FVector2D(J.DropCenter));Route.Add(J.Dropoff);
+  Route.Append(J.ToReturn.Points);
+  return Route;
+ }
  if(!Traffic.Sections){TArray<FVector2D> R=J.ToPick.Points;R.Append(J.ToDrop.Points);R.Append(J.ToReturn.Points);return R;}
  const auto Pose=V.DriveSensors->Model.MapPose(V.TimeS);const FVector2D Here(Pose.X,Pose.Y);
  const bool Pick=J.State==TEXT("queued")||J.State==TEXT("to_pickup")||J.State==TEXT("to_charger");
@@ -19,14 +44,33 @@ TArray<FVector2D> ACampusOperations::TrafficRoute(const AStabilityLab& V,const C
  // Docking/rotation envelope stays reserved throughout local handling.
  return {Here,Approach,Center};
 }
-bool ACampusOperations::ClaimRoute(const AStabilityLab& V,const CampusFleet::FJob& J){return Traffic.Acquire(V.VehicleId,TrafficRoute(V,J),Age);}
+bool ACampusOperations::ClaimRoute(const AStabilityLab& V,const CampusFleet::FJob& J)
+{
+ if(J.DockLane!=INDEX_NONE)return Traffic.AcquireBounds(V.VehicleId,{DockLanes[J.DockLane].Bounds},Age);
+ return Traffic.Acquire(V.VehicleId,TrafficRoute(V,J),Age);
+}
 void ACampusOperations::ObserveTraffic()
 {
- int Moving=0;for(AStabilityLab* V:Vehicles)
+ int Moving=0,Withdrawing=0;for(AStabilityLab* V:Vehicles)
  {
   const auto& D=V->DriveSensors->Model;const bool Fresh=D.Ready&&D.Localized&&V->TimeS-D.LastMatchS<1.5;
-  const auto P=D.MapPose(V->TimeS);if(Traffic.Sections)Traffic.Observe(V->VehicleId,FVector2D(P.X,P.Y),Fresh,Age);
-  if(Fresh&&V->DriveSensors->GroundFresh(V->TimeS)&&FVector2D(V->DriveSensors->MeasuredVelocity(V->TimeS)).Size()>.05)++Moving;
+  const auto P=D.MapPose(V->TimeS);
+  const auto* J=Job(V->VehicleId);
+  if(Traffic.Sections)
+  {
+   if(J&&J->Engaged&&J->DockLane!=INDEX_NONE)Traffic.ObserveBounds(V->VehicleId,DockFootprint(P),Fresh,Age);
+   else Traffic.Observe(V->VehicleId,FVector2D(P.X,P.Y),Fresh,Age);
+  }
+  if(Fresh&&V->DriveSensors->GroundFresh(V->TimeS)&&FVector2D(V->DriveSensors->MeasuredVelocity(V->TimeS)).Size()>.05)
+  {
+   ++Moving;
+   if(J&&J->DockLane!=INDEX_NONE&&J->State==TEXT("pickup")&&V->HandlingControl->Model.State==TEXT("pick_withdraw"))++Withdrawing;
+  }
+ }
+ if(Withdrawing>PeakDockWithdraw)
+ {
+  PeakDockWithdraw=Withdrawing;
+  UE_LOG(LogTemp,Display,TEXT("INBOUND_PARALLEL_WITHDRAW vehicles=%d sim=%.2f"),Withdrawing,Age);
  }
  PeakMoving=FMath::Max(PeakMoving,Moving);
  const auto Cycle=Traffic.Deadlock();for(const auto& Id:Cycle)if(auto* J=Jobs.Find(Id))if(J->Engaged&&!J->Held())J->Hold(TEXT("traffic_deadlock_manual_recovery"),true);

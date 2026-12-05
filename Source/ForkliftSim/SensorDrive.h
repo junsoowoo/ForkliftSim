@@ -35,6 +35,7 @@ namespace SensorDrive
         TArray<FSegment> Map;FString MapId;
         void Observe(const FInput& In);
         void Control(double Dt,FVector2D Command,double Yaw,bool Hold,double SpeedCap,double YawCap);
+        void ControlVelocity(double Dt,FVector2D VelocityMps,double Yaw,bool Hold,double YawCap);
         FPose Predicted(double Now) const;bool At(double Stamp,FPose& P) const;
         FPose MapPose(double Now) const{return Compose(MapToOdom,Predicted(Now));}
         bool Correct(const TArray<FVector2D>& Points,double Stamp,double Now);

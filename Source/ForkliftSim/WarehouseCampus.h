@@ -6,6 +6,7 @@
 #include "GameFramework/HUD.h"
 #include "WarehouseCampus.generated.h"
 class UHierarchicalInstancedStaticMeshComponent;
+class AStabilityLab;
 UCLASS()
 class FORKLIFTSIM_API AWarehouseMapGroup : public AActor
 {
@@ -31,10 +32,13 @@ class FORKLIFTSIM_API AWarehouseMapController : public APlayerController
 public:
     virtual void BeginPlay() override;
     bool ManualVehicle=true;
+    bool ShowsLidarTopView() const { return bShowLidarTopView; }
     virtual void PlayerTick(float DeltaSeconds) override;
     virtual void SetupInputComponent() override;
 private:
     bool InitialView=false,RoofHidden=true,CaptureRequested=false;
+    bool bShowLidarTopView=true;
+    void ToggleLidarTopView();
     double StartedWall=0,FrameWall=0,FrameSum=0;int Frames=0;
     FString CaptureName,CapturePath;
     void StartJob();void StartFleet();void PauseJob();void ResumeJob();void CancelJob();void LowTier();void HighTier();
@@ -46,6 +50,8 @@ class FORKLIFTSIM_API AWarehouseMapHUD : public AHUD
 {
     GENERATED_BODY()
 public: virtual void DrawHUD() override;
+private:
+    void DrawLidarTopView(const AStabilityLab& Lab, float MainPanelBottom);
 };
 UCLASS()
 class FORKLIFTSIM_API AWarehouseMapGameMode : public AGameModeBase

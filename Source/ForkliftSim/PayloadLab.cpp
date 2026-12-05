@@ -61,7 +61,11 @@ bool AStabilityLab::ConfigurePayload()
         PayloadSettings=FPayloadSettings(); PayloadSettings.InitialDepthM=1.1;
         // Overload uses a lower relief setting, not a dangerously tipping mass.
     }
-    if(bCampusVehicle){if(!PayloadSettings.UseCampusGeometry(Error))return false;if(Campus)PayloadSettings.CargoMassKg=Campus->PayloadSpec.CargoMassKg;}
+    if(bCampusVehicle)
+    {
+        if(Campus)PayloadSettings=Campus->PayloadSpec;
+        else if(!PayloadSettings.UseCampusGeometry(Error))return false;
+    }
     else if(Settings.bReferenceGeometry && !PayloadSettings.UseWarehouseGeometry(Error))return false;
     if(IsPalletPerceptionTest()||IsHandlingTest()||IsMissionTest())PayloadSettings.InitialDepthM=-.25;
     if(IsHandlingTest()&&TestMode.Contains(TEXT("place")))PayloadSettings.InitialDepthM=1.1;
@@ -218,7 +222,7 @@ FString AStabilityLab::PayloadCsv(bool Header) const
 {
     if(Header) return TEXT(",payload_mass_kg,payload_com_heel_x_m,payload_com_y_m,payload_com_z_m,pallet_lift_m,pallet_tilt_deg,pallet_ground_n,left_depth_m,right_depth_m,left_fork_vertical_n,right_fork_vertical_n,left_contact_normal_n,right_contact_normal_n,left_friction_n,right_friction_n,left_cop_heel_x_m,right_cop_heel_x_m,max_relative_slip_m,hole_shift_y_m,hole_spacing_m,fork_shift_y_m,fork_spacing_m,fork_mu,left_hole_mu,right_hole_mu,cargo_secured");
     const auto& P=PayloadState; const auto& S=PayloadSettings;
-    return FString::Printf(TEXT(",%.3f,%.5f,%.5f,%.5f,%.5f,%.4f,%.3f,%.5f,%.5f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.5f,%.5f,%.5f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d"),Pallet->LoadMass(),P.LoadCenterM.X,P.LoadCenterM.Y,P.LoadCenterM.Z,P.HeightM,P.TiltDeg,P.GroundN,P.DepthM[0],P.DepthM[1],P.VerticalN[0],P.VerticalN[1],P.NormalN[0],P.NormalN[1],P.FrictionN[0],P.FrictionN[1],P.CopXM[0],P.CopXM[1],P.MaxSlip,S.HoleShiftYM,S.HoleSpacingM,S.ForkShiftYM,S.ForkSpacingM,S.ForkMu,S.LeftHoleMu,S.RightHoleMu,S.bCargoSecured?1:0);
+    return FString::Printf(TEXT(",%.3f,%.5f,%.5f,%.5f,%.5f,%.4f,%.3f,%.5f,%.5f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.5f,%.5f,%.5f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d"),Pallet?Pallet->LoadMass():0.,P.LoadCenterM.X,P.LoadCenterM.Y,P.LoadCenterM.Z,P.HeightM,P.TiltDeg,P.GroundN,P.DepthM[0],P.DepthM[1],P.VerticalN[0],P.VerticalN[1],P.NormalN[0],P.NormalN[1],P.FrictionN[0],P.FrictionN[1],P.CopXM[0],P.CopXM[1],P.MaxSlip,S.HoleShiftYM,S.HoleSpacingM,S.ForkShiftYM,S.ForkSpacingM,S.ForkMu,S.LeftHoleMu,S.RightHoleMu,S.bCargoSecured?1:0);
 }
 void AStabilityHUD::DrawPayload(AStabilityLab* B,float S)
 {

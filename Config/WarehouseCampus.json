@@ -17,12 +17,12 @@
   ],
   "outdoor_area_m2": 2000,
   "access_road_bounds_m": [
-    -40,
+    -68,
     -12,
-    0,
+    22,
     0
   ],
-  "access_road_area_m2": 480,
+  "access_road_area_m2": 1080,
   "wall_height_m": 6,
   "minimum_overhead_clearance_m": 5.79,
   "future_floor_pitch_m": 7,
@@ -35,7 +35,8 @@
     0.12
   ],
   "rack_tiers_m": [
-    0.35,
+    0,
+    0.98,
     1.95
   ],
   "zones": [
@@ -126,6 +127,28 @@
         49
       ],
       "color": "Purple"
+    },
+    {
+      "id": "TRUCK",
+      "name": "WINGBODY / UNLOAD",
+      "bounds_m": [
+        -27,
+        -7.2,
+        -8.1,
+        -1.7
+      ],
+      "color": "Dark"
+    },
+    {
+      "id": "STAGING",
+      "name": "INBOUND STAGING",
+      "bounds_m": [
+        -23.5,
+        8.65,
+        -9,
+        17.35
+      ],
+      "color": "Orange"
     }
   ],
   "parking": [
@@ -261,7 +284,8 @@
       ],
       "bays": 4,
       "tier_heights_m": [
-        0.35,
+        0,
+        0.98,
         1.95
       ],
       "back_to_back": true,
@@ -277,7 +301,8 @@
       ],
       "bays": 4,
       "tier_heights_m": [
-        0.35,
+        0,
+        0.98,
         1.95
       ],
       "back_to_back": true,
@@ -293,7 +318,8 @@
       ],
       "bays": 4,
       "tier_heights_m": [
-        0.35,
+        0,
+        0.98,
         1.95
       ],
       "back_to_back": true,
@@ -309,7 +335,8 @@
       ],
       "bays": 4,
       "tier_heights_m": [
-        0.35,
+        0,
+        0.98,
         1.95
       ],
       "back_to_back": true,
@@ -325,7 +352,8 @@
       ],
       "bays": 4,
       "tier_heights_m": [
-        0.35,
+        0,
+        0.98,
         1.95
       ],
       "back_to_back": true,
@@ -341,7 +369,8 @@
       ],
       "bays": 4,
       "tier_heights_m": [
-        0.35,
+        0,
+        0.98,
         1.95
       ],
       "back_to_back": true,
@@ -357,7 +386,8 @@
       ],
       "bays": 4,
       "tier_heights_m": [
-        0.35,
+        0,
+        0.98,
         1.95
       ],
       "back_to_back": true,
@@ -373,59 +403,12 @@
       ],
       "bays": 4,
       "tier_heights_m": [
-        0.35,
+        0,
+        0.98,
         1.95
       ],
       "back_to_back": true,
       "source_only": false
-    },
-    {
-      "id": "Y01",
-      "bounds_m": [
-        -15,
-        4.6,
-        -3,
-        7.4
-      ],
-      "bays": 4,
-      "tier_heights_m": [
-        0.35,
-        1.95
-      ],
-      "back_to_back": true,
-      "source_only": true
-    },
-    {
-      "id": "Y02",
-      "bounds_m": [
-        -15,
-        30.1,
-        -3,
-        32.9
-      ],
-      "bays": 4,
-      "tier_heights_m": [
-        0.35,
-        1.95
-      ],
-      "back_to_back": true,
-      "source_only": true
-    },
-    {
-      "id": "Y03",
-      "bounds_m": [
-        -15,
-        42.6,
-        -3,
-        45.4
-      ],
-      "bays": 4,
-      "tier_heights_m": [
-        0.35,
-        1.95
-      ],
-      "back_to_back": true,
-      "source_only": true
     }
   ],
   "slots": [
@@ -434,8 +417,8 @@
       "rack_id": "S01",
       "center_m": [
         26.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         26.75,
@@ -452,8 +435,8 @@
       "rack_id": "S01",
       "center_m": [
         28.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         28.25,
@@ -470,8 +453,8 @@
       "rack_id": "S01",
       "center_m": [
         26.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         26.75,
@@ -488,8 +471,8 @@
       "rack_id": "S01",
       "center_m": [
         28.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         28.25,
@@ -502,12 +485,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S01-B1-S-L3-1",
+      "rack_id": "S01",
+      "center_m": [
+        26.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        26.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S01-B1-S-L3-2",
+      "rack_id": "S01",
+      "center_m": [
+        28.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        28.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S01-B1-N-L1-1",
       "rack_id": "S01",
       "center_m": [
         26.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         26.75,
@@ -524,8 +543,8 @@
       "rack_id": "S01",
       "center_m": [
         28.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         28.25,
@@ -542,8 +561,8 @@
       "rack_id": "S01",
       "center_m": [
         26.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         26.75,
@@ -560,8 +579,8 @@
       "rack_id": "S01",
       "center_m": [
         28.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         28.25,
@@ -574,12 +593,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S01-B1-N-L3-1",
+      "rack_id": "S01",
+      "center_m": [
+        26.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        26.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S01-B1-N-L3-2",
+      "rack_id": "S01",
+      "center_m": [
+        28.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        28.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S01-B2-S-L1-1",
       "rack_id": "S01",
       "center_m": [
         29.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         29.75,
@@ -596,8 +651,8 @@
       "rack_id": "S01",
       "center_m": [
         31.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         31.25,
@@ -614,8 +669,8 @@
       "rack_id": "S01",
       "center_m": [
         29.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         29.75,
@@ -632,8 +687,8 @@
       "rack_id": "S01",
       "center_m": [
         31.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         31.25,
@@ -646,12 +701,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S01-B2-S-L3-1",
+      "rack_id": "S01",
+      "center_m": [
+        29.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        29.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S01-B2-S-L3-2",
+      "rack_id": "S01",
+      "center_m": [
+        31.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        31.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S01-B2-N-L1-1",
       "rack_id": "S01",
       "center_m": [
         29.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         29.75,
@@ -668,8 +759,8 @@
       "rack_id": "S01",
       "center_m": [
         31.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         31.25,
@@ -686,8 +777,8 @@
       "rack_id": "S01",
       "center_m": [
         29.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         29.75,
@@ -704,8 +795,8 @@
       "rack_id": "S01",
       "center_m": [
         31.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         31.25,
@@ -718,12 +809,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S01-B2-N-L3-1",
+      "rack_id": "S01",
+      "center_m": [
+        29.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        29.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S01-B2-N-L3-2",
+      "rack_id": "S01",
+      "center_m": [
+        31.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        31.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S01-B3-S-L1-1",
       "rack_id": "S01",
       "center_m": [
         32.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         32.75,
@@ -740,8 +867,8 @@
       "rack_id": "S01",
       "center_m": [
         34.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         34.25,
@@ -758,8 +885,8 @@
       "rack_id": "S01",
       "center_m": [
         32.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         32.75,
@@ -776,8 +903,8 @@
       "rack_id": "S01",
       "center_m": [
         34.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         34.25,
@@ -790,12 +917,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S01-B3-S-L3-1",
+      "rack_id": "S01",
+      "center_m": [
+        32.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        32.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S01-B3-S-L3-2",
+      "rack_id": "S01",
+      "center_m": [
+        34.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        34.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S01-B3-N-L1-1",
       "rack_id": "S01",
       "center_m": [
         32.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         32.75,
@@ -812,8 +975,8 @@
       "rack_id": "S01",
       "center_m": [
         34.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         34.25,
@@ -830,8 +993,8 @@
       "rack_id": "S01",
       "center_m": [
         32.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         32.75,
@@ -848,8 +1011,8 @@
       "rack_id": "S01",
       "center_m": [
         34.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         34.25,
@@ -862,12 +1025,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S01-B3-N-L3-1",
+      "rack_id": "S01",
+      "center_m": [
+        32.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        32.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S01-B3-N-L3-2",
+      "rack_id": "S01",
+      "center_m": [
+        34.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        34.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S01-B4-S-L1-1",
       "rack_id": "S01",
       "center_m": [
         35.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         35.75,
@@ -884,8 +1083,8 @@
       "rack_id": "S01",
       "center_m": [
         37.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         37.25,
@@ -902,8 +1101,8 @@
       "rack_id": "S01",
       "center_m": [
         35.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         35.75,
@@ -920,8 +1119,8 @@
       "rack_id": "S01",
       "center_m": [
         37.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         37.25,
@@ -934,12 +1133,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S01-B4-S-L3-1",
+      "rack_id": "S01",
+      "center_m": [
+        35.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        35.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S01-B4-S-L3-2",
+      "rack_id": "S01",
+      "center_m": [
+        37.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        37.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S01-B4-N-L1-1",
       "rack_id": "S01",
       "center_m": [
         35.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         35.75,
@@ -956,8 +1191,8 @@
       "rack_id": "S01",
       "center_m": [
         37.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         37.25,
@@ -974,8 +1209,8 @@
       "rack_id": "S01",
       "center_m": [
         35.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         35.75,
@@ -992,8 +1227,8 @@
       "rack_id": "S01",
       "center_m": [
         37.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         37.25,
@@ -1006,12 +1241,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S01-B4-N-L3-1",
+      "rack_id": "S01",
+      "center_m": [
+        35.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        35.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S01-B4-N-L3-2",
+      "rack_id": "S01",
+      "center_m": [
+        37.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        37.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S02-B1-S-L1-1",
       "rack_id": "S02",
       "center_m": [
         43.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         43.75,
@@ -1028,8 +1299,8 @@
       "rack_id": "S02",
       "center_m": [
         45.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         45.25,
@@ -1046,8 +1317,8 @@
       "rack_id": "S02",
       "center_m": [
         43.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         43.75,
@@ -1064,8 +1335,8 @@
       "rack_id": "S02",
       "center_m": [
         45.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         45.25,
@@ -1078,12 +1349,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S02-B1-S-L3-1",
+      "rack_id": "S02",
+      "center_m": [
+        43.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        43.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S02-B1-S-L3-2",
+      "rack_id": "S02",
+      "center_m": [
+        45.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        45.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S02-B1-N-L1-1",
       "rack_id": "S02",
       "center_m": [
         43.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         43.75,
@@ -1100,8 +1407,8 @@
       "rack_id": "S02",
       "center_m": [
         45.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         45.25,
@@ -1118,8 +1425,8 @@
       "rack_id": "S02",
       "center_m": [
         43.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         43.75,
@@ -1136,8 +1443,8 @@
       "rack_id": "S02",
       "center_m": [
         45.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         45.25,
@@ -1150,12 +1457,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S02-B1-N-L3-1",
+      "rack_id": "S02",
+      "center_m": [
+        43.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        43.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S02-B1-N-L3-2",
+      "rack_id": "S02",
+      "center_m": [
+        45.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        45.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S02-B2-S-L1-1",
       "rack_id": "S02",
       "center_m": [
         46.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         46.75,
@@ -1172,8 +1515,8 @@
       "rack_id": "S02",
       "center_m": [
         48.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         48.25,
@@ -1190,8 +1533,8 @@
       "rack_id": "S02",
       "center_m": [
         46.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         46.75,
@@ -1208,8 +1551,8 @@
       "rack_id": "S02",
       "center_m": [
         48.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         48.25,
@@ -1222,12 +1565,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S02-B2-S-L3-1",
+      "rack_id": "S02",
+      "center_m": [
+        46.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        46.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S02-B2-S-L3-2",
+      "rack_id": "S02",
+      "center_m": [
+        48.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        48.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S02-B2-N-L1-1",
       "rack_id": "S02",
       "center_m": [
         46.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         46.75,
@@ -1244,8 +1623,8 @@
       "rack_id": "S02",
       "center_m": [
         48.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         48.25,
@@ -1262,8 +1641,8 @@
       "rack_id": "S02",
       "center_m": [
         46.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         46.75,
@@ -1280,8 +1659,8 @@
       "rack_id": "S02",
       "center_m": [
         48.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         48.25,
@@ -1294,12 +1673,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S02-B2-N-L3-1",
+      "rack_id": "S02",
+      "center_m": [
+        46.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        46.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S02-B2-N-L3-2",
+      "rack_id": "S02",
+      "center_m": [
+        48.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        48.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S02-B3-S-L1-1",
       "rack_id": "S02",
       "center_m": [
         49.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         49.75,
@@ -1316,8 +1731,8 @@
       "rack_id": "S02",
       "center_m": [
         51.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         51.25,
@@ -1334,8 +1749,8 @@
       "rack_id": "S02",
       "center_m": [
         49.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         49.75,
@@ -1352,8 +1767,8 @@
       "rack_id": "S02",
       "center_m": [
         51.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         51.25,
@@ -1366,12 +1781,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S02-B3-S-L3-1",
+      "rack_id": "S02",
+      "center_m": [
+        49.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        49.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S02-B3-S-L3-2",
+      "rack_id": "S02",
+      "center_m": [
+        51.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        51.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S02-B3-N-L1-1",
       "rack_id": "S02",
       "center_m": [
         49.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         49.75,
@@ -1388,8 +1839,8 @@
       "rack_id": "S02",
       "center_m": [
         51.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         51.25,
@@ -1406,8 +1857,8 @@
       "rack_id": "S02",
       "center_m": [
         49.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         49.75,
@@ -1424,8 +1875,8 @@
       "rack_id": "S02",
       "center_m": [
         51.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         51.25,
@@ -1438,12 +1889,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S02-B3-N-L3-1",
+      "rack_id": "S02",
+      "center_m": [
+        49.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        49.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S02-B3-N-L3-2",
+      "rack_id": "S02",
+      "center_m": [
+        51.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        51.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S02-B4-S-L1-1",
       "rack_id": "S02",
       "center_m": [
         52.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         52.75,
@@ -1460,8 +1947,8 @@
       "rack_id": "S02",
       "center_m": [
         54.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         54.25,
@@ -1478,8 +1965,8 @@
       "rack_id": "S02",
       "center_m": [
         52.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         52.75,
@@ -1496,8 +1983,8 @@
       "rack_id": "S02",
       "center_m": [
         54.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         54.25,
@@ -1510,12 +1997,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S02-B4-S-L3-1",
+      "rack_id": "S02",
+      "center_m": [
+        52.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        52.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S02-B4-S-L3-2",
+      "rack_id": "S02",
+      "center_m": [
+        54.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        54.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S02-B4-N-L1-1",
       "rack_id": "S02",
       "center_m": [
         52.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         52.75,
@@ -1532,8 +2055,8 @@
       "rack_id": "S02",
       "center_m": [
         54.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         54.25,
@@ -1550,8 +2073,8 @@
       "rack_id": "S02",
       "center_m": [
         52.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         52.75,
@@ -1568,8 +2091,8 @@
       "rack_id": "S02",
       "center_m": [
         54.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         54.25,
@@ -1582,12 +2105,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S02-B4-N-L3-1",
+      "rack_id": "S02",
+      "center_m": [
+        52.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        52.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S02-B4-N-L3-2",
+      "rack_id": "S02",
+      "center_m": [
+        54.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        54.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S03-B1-S-L1-1",
       "rack_id": "S03",
       "center_m": [
         60.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         60.75,
@@ -1604,8 +2163,8 @@
       "rack_id": "S03",
       "center_m": [
         62.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         62.25,
@@ -1622,8 +2181,8 @@
       "rack_id": "S03",
       "center_m": [
         60.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         60.75,
@@ -1640,8 +2199,8 @@
       "rack_id": "S03",
       "center_m": [
         62.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         62.25,
@@ -1654,12 +2213,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S03-B1-S-L3-1",
+      "rack_id": "S03",
+      "center_m": [
+        60.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        60.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S03-B1-S-L3-2",
+      "rack_id": "S03",
+      "center_m": [
+        62.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        62.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S03-B1-N-L1-1",
       "rack_id": "S03",
       "center_m": [
         60.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         60.75,
@@ -1676,8 +2271,8 @@
       "rack_id": "S03",
       "center_m": [
         62.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         62.25,
@@ -1694,8 +2289,8 @@
       "rack_id": "S03",
       "center_m": [
         60.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         60.75,
@@ -1712,8 +2307,8 @@
       "rack_id": "S03",
       "center_m": [
         62.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         62.25,
@@ -1726,12 +2321,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S03-B1-N-L3-1",
+      "rack_id": "S03",
+      "center_m": [
+        60.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        60.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S03-B1-N-L3-2",
+      "rack_id": "S03",
+      "center_m": [
+        62.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        62.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S03-B2-S-L1-1",
       "rack_id": "S03",
       "center_m": [
         63.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         63.75,
@@ -1748,8 +2379,8 @@
       "rack_id": "S03",
       "center_m": [
         65.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         65.25,
@@ -1766,8 +2397,8 @@
       "rack_id": "S03",
       "center_m": [
         63.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         63.75,
@@ -1784,8 +2415,8 @@
       "rack_id": "S03",
       "center_m": [
         65.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         65.25,
@@ -1798,12 +2429,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S03-B2-S-L3-1",
+      "rack_id": "S03",
+      "center_m": [
+        63.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        63.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S03-B2-S-L3-2",
+      "rack_id": "S03",
+      "center_m": [
+        65.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        65.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S03-B2-N-L1-1",
       "rack_id": "S03",
       "center_m": [
         63.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         63.75,
@@ -1820,8 +2487,8 @@
       "rack_id": "S03",
       "center_m": [
         65.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         65.25,
@@ -1838,8 +2505,8 @@
       "rack_id": "S03",
       "center_m": [
         63.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         63.75,
@@ -1856,8 +2523,8 @@
       "rack_id": "S03",
       "center_m": [
         65.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         65.25,
@@ -1870,12 +2537,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S03-B2-N-L3-1",
+      "rack_id": "S03",
+      "center_m": [
+        63.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        63.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S03-B2-N-L3-2",
+      "rack_id": "S03",
+      "center_m": [
+        65.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        65.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S03-B3-S-L1-1",
       "rack_id": "S03",
       "center_m": [
         66.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         66.75,
@@ -1892,8 +2595,8 @@
       "rack_id": "S03",
       "center_m": [
         68.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         68.25,
@@ -1910,8 +2613,8 @@
       "rack_id": "S03",
       "center_m": [
         66.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         66.75,
@@ -1928,8 +2631,8 @@
       "rack_id": "S03",
       "center_m": [
         68.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         68.25,
@@ -1942,12 +2645,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S03-B3-S-L3-1",
+      "rack_id": "S03",
+      "center_m": [
+        66.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        66.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S03-B3-S-L3-2",
+      "rack_id": "S03",
+      "center_m": [
+        68.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        68.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S03-B3-N-L1-1",
       "rack_id": "S03",
       "center_m": [
         66.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         66.75,
@@ -1964,8 +2703,8 @@
       "rack_id": "S03",
       "center_m": [
         68.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         68.25,
@@ -1982,8 +2721,8 @@
       "rack_id": "S03",
       "center_m": [
         66.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         66.75,
@@ -2000,8 +2739,8 @@
       "rack_id": "S03",
       "center_m": [
         68.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         68.25,
@@ -2014,12 +2753,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S03-B3-N-L3-1",
+      "rack_id": "S03",
+      "center_m": [
+        66.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        66.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S03-B3-N-L3-2",
+      "rack_id": "S03",
+      "center_m": [
+        68.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        68.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S03-B4-S-L1-1",
       "rack_id": "S03",
       "center_m": [
         69.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         69.75,
@@ -2036,8 +2811,8 @@
       "rack_id": "S03",
       "center_m": [
         71.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         71.25,
@@ -2054,8 +2829,8 @@
       "rack_id": "S03",
       "center_m": [
         69.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         69.75,
@@ -2072,8 +2847,8 @@
       "rack_id": "S03",
       "center_m": [
         71.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         71.25,
@@ -2086,12 +2861,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S03-B4-S-L3-1",
+      "rack_id": "S03",
+      "center_m": [
+        69.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        69.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S03-B4-S-L3-2",
+      "rack_id": "S03",
+      "center_m": [
+        71.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        71.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S03-B4-N-L1-1",
       "rack_id": "S03",
       "center_m": [
         69.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         69.75,
@@ -2108,8 +2919,8 @@
       "rack_id": "S03",
       "center_m": [
         71.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         71.25,
@@ -2126,8 +2937,8 @@
       "rack_id": "S03",
       "center_m": [
         69.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         69.75,
@@ -2144,8 +2955,8 @@
       "rack_id": "S03",
       "center_m": [
         71.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         71.25,
@@ -2158,12 +2969,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S03-B4-N-L3-1",
+      "rack_id": "S03",
+      "center_m": [
+        69.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        69.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S03-B4-N-L3-2",
+      "rack_id": "S03",
+      "center_m": [
+        71.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        71.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S04-B1-S-L1-1",
       "rack_id": "S04",
       "center_m": [
         77.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         77.75,
@@ -2180,8 +3027,8 @@
       "rack_id": "S04",
       "center_m": [
         79.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         79.25,
@@ -2198,8 +3045,8 @@
       "rack_id": "S04",
       "center_m": [
         77.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         77.75,
@@ -2216,8 +3063,8 @@
       "rack_id": "S04",
       "center_m": [
         79.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         79.25,
@@ -2230,12 +3077,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S04-B1-S-L3-1",
+      "rack_id": "S04",
+      "center_m": [
+        77.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        77.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S04-B1-S-L3-2",
+      "rack_id": "S04",
+      "center_m": [
+        79.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        79.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S04-B1-N-L1-1",
       "rack_id": "S04",
       "center_m": [
         77.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         77.75,
@@ -2252,8 +3135,8 @@
       "rack_id": "S04",
       "center_m": [
         79.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         79.25,
@@ -2270,8 +3153,8 @@
       "rack_id": "S04",
       "center_m": [
         77.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         77.75,
@@ -2288,8 +3171,8 @@
       "rack_id": "S04",
       "center_m": [
         79.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         79.25,
@@ -2302,12 +3185,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S04-B1-N-L3-1",
+      "rack_id": "S04",
+      "center_m": [
+        77.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        77.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S04-B1-N-L3-2",
+      "rack_id": "S04",
+      "center_m": [
+        79.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        79.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S04-B2-S-L1-1",
       "rack_id": "S04",
       "center_m": [
         80.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         80.75,
@@ -2324,8 +3243,8 @@
       "rack_id": "S04",
       "center_m": [
         82.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         82.25,
@@ -2342,8 +3261,8 @@
       "rack_id": "S04",
       "center_m": [
         80.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         80.75,
@@ -2360,8 +3279,8 @@
       "rack_id": "S04",
       "center_m": [
         82.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         82.25,
@@ -2374,12 +3293,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S04-B2-S-L3-1",
+      "rack_id": "S04",
+      "center_m": [
+        80.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        80.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S04-B2-S-L3-2",
+      "rack_id": "S04",
+      "center_m": [
+        82.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        82.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S04-B2-N-L1-1",
       "rack_id": "S04",
       "center_m": [
         80.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         80.75,
@@ -2396,8 +3351,8 @@
       "rack_id": "S04",
       "center_m": [
         82.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         82.25,
@@ -2414,8 +3369,8 @@
       "rack_id": "S04",
       "center_m": [
         80.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         80.75,
@@ -2432,8 +3387,8 @@
       "rack_id": "S04",
       "center_m": [
         82.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         82.25,
@@ -2446,12 +3401,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S04-B2-N-L3-1",
+      "rack_id": "S04",
+      "center_m": [
+        80.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        80.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S04-B2-N-L3-2",
+      "rack_id": "S04",
+      "center_m": [
+        82.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        82.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S04-B3-S-L1-1",
       "rack_id": "S04",
       "center_m": [
         83.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         83.75,
@@ -2468,8 +3459,8 @@
       "rack_id": "S04",
       "center_m": [
         85.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         85.25,
@@ -2486,8 +3477,8 @@
       "rack_id": "S04",
       "center_m": [
         83.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         83.75,
@@ -2504,8 +3495,8 @@
       "rack_id": "S04",
       "center_m": [
         85.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         85.25,
@@ -2518,12 +3509,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S04-B3-S-L3-1",
+      "rack_id": "S04",
+      "center_m": [
+        83.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        83.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S04-B3-S-L3-2",
+      "rack_id": "S04",
+      "center_m": [
+        85.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        85.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S04-B3-N-L1-1",
       "rack_id": "S04",
       "center_m": [
         83.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         83.75,
@@ -2540,8 +3567,8 @@
       "rack_id": "S04",
       "center_m": [
         85.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         85.25,
@@ -2558,8 +3585,8 @@
       "rack_id": "S04",
       "center_m": [
         83.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         83.75,
@@ -2576,8 +3603,8 @@
       "rack_id": "S04",
       "center_m": [
         85.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         85.25,
@@ -2590,12 +3617,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S04-B3-N-L3-1",
+      "rack_id": "S04",
+      "center_m": [
+        83.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        83.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S04-B3-N-L3-2",
+      "rack_id": "S04",
+      "center_m": [
+        85.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        85.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S04-B4-S-L1-1",
       "rack_id": "S04",
       "center_m": [
         86.75,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         86.75,
@@ -2612,8 +3675,8 @@
       "rack_id": "S04",
       "center_m": [
         88.25,
-        11.27,
-        0.35
+        11.17,
+        0
       ],
       "approach_m": [
         88.25,
@@ -2630,8 +3693,8 @@
       "rack_id": "S04",
       "center_m": [
         86.75,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         86.75,
@@ -2648,8 +3711,8 @@
       "rack_id": "S04",
       "center_m": [
         88.25,
-        11.27,
-        1.95
+        11.17,
+        0.98
       ],
       "approach_m": [
         88.25,
@@ -2662,12 +3725,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S04-B4-S-L3-1",
+      "rack_id": "S04",
+      "center_m": [
+        86.75,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        86.75,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S04-B4-S-L3-2",
+      "rack_id": "S04",
+      "center_m": [
+        88.25,
+        11.27,
+        1.95
+      ],
+      "approach_m": [
+        88.25,
+        8.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "S04-B4-N-L1-1",
       "rack_id": "S04",
       "center_m": [
         86.75,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         86.75,
@@ -2684,8 +3783,8 @@
       "rack_id": "S04",
       "center_m": [
         88.25,
-        12.73,
-        0.35
+        12.83,
+        0
       ],
       "approach_m": [
         88.25,
@@ -2702,8 +3801,8 @@
       "rack_id": "S04",
       "center_m": [
         86.75,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         86.75,
@@ -2720,8 +3819,8 @@
       "rack_id": "S04",
       "center_m": [
         88.25,
-        12.73,
-        1.95
+        12.83,
+        0.98
       ],
       "approach_m": [
         88.25,
@@ -2734,12 +3833,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "S04-B4-N-L3-1",
+      "rack_id": "S04",
+      "center_m": [
+        86.75,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        86.75,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "S04-B4-N-L3-2",
+      "rack_id": "S04",
+      "center_m": [
+        88.25,
+        12.73,
+        1.95
+      ],
+      "approach_m": [
+        88.25,
+        16.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N01-B1-S-L1-1",
       "rack_id": "N01",
       "center_m": [
         26.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         26.75,
@@ -2756,8 +3891,8 @@
       "rack_id": "N01",
       "center_m": [
         28.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         28.25,
@@ -2774,8 +3909,8 @@
       "rack_id": "N01",
       "center_m": [
         26.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         26.75,
@@ -2792,8 +3927,8 @@
       "rack_id": "N01",
       "center_m": [
         28.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         28.25,
@@ -2806,12 +3941,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N01-B1-S-L3-1",
+      "rack_id": "N01",
+      "center_m": [
+        26.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        26.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N01-B1-S-L3-2",
+      "rack_id": "N01",
+      "center_m": [
+        28.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        28.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N01-B1-N-L1-1",
       "rack_id": "N01",
       "center_m": [
         26.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         26.75,
@@ -2828,8 +3999,8 @@
       "rack_id": "N01",
       "center_m": [
         28.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         28.25,
@@ -2846,8 +4017,8 @@
       "rack_id": "N01",
       "center_m": [
         26.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         26.75,
@@ -2864,8 +4035,8 @@
       "rack_id": "N01",
       "center_m": [
         28.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         28.25,
@@ -2878,12 +4049,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N01-B1-N-L3-1",
+      "rack_id": "N01",
+      "center_m": [
+        26.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        26.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N01-B1-N-L3-2",
+      "rack_id": "N01",
+      "center_m": [
+        28.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        28.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N01-B2-S-L1-1",
       "rack_id": "N01",
       "center_m": [
         29.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         29.75,
@@ -2900,8 +4107,8 @@
       "rack_id": "N01",
       "center_m": [
         31.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         31.25,
@@ -2918,8 +4125,8 @@
       "rack_id": "N01",
       "center_m": [
         29.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         29.75,
@@ -2936,8 +4143,8 @@
       "rack_id": "N01",
       "center_m": [
         31.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         31.25,
@@ -2950,12 +4157,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N01-B2-S-L3-1",
+      "rack_id": "N01",
+      "center_m": [
+        29.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        29.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N01-B2-S-L3-2",
+      "rack_id": "N01",
+      "center_m": [
+        31.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        31.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N01-B2-N-L1-1",
       "rack_id": "N01",
       "center_m": [
         29.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         29.75,
@@ -2972,8 +4215,8 @@
       "rack_id": "N01",
       "center_m": [
         31.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         31.25,
@@ -2990,8 +4233,8 @@
       "rack_id": "N01",
       "center_m": [
         29.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         29.75,
@@ -3008,8 +4251,8 @@
       "rack_id": "N01",
       "center_m": [
         31.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         31.25,
@@ -3022,12 +4265,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N01-B2-N-L3-1",
+      "rack_id": "N01",
+      "center_m": [
+        29.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        29.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N01-B2-N-L3-2",
+      "rack_id": "N01",
+      "center_m": [
+        31.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        31.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N01-B3-S-L1-1",
       "rack_id": "N01",
       "center_m": [
         32.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         32.75,
@@ -3044,8 +4323,8 @@
       "rack_id": "N01",
       "center_m": [
         34.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         34.25,
@@ -3062,8 +4341,8 @@
       "rack_id": "N01",
       "center_m": [
         32.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         32.75,
@@ -3080,8 +4359,8 @@
       "rack_id": "N01",
       "center_m": [
         34.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         34.25,
@@ -3094,12 +4373,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N01-B3-S-L3-1",
+      "rack_id": "N01",
+      "center_m": [
+        32.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        32.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N01-B3-S-L3-2",
+      "rack_id": "N01",
+      "center_m": [
+        34.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        34.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N01-B3-N-L1-1",
       "rack_id": "N01",
       "center_m": [
         32.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         32.75,
@@ -3116,8 +4431,8 @@
       "rack_id": "N01",
       "center_m": [
         34.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         34.25,
@@ -3134,8 +4449,8 @@
       "rack_id": "N01",
       "center_m": [
         32.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         32.75,
@@ -3152,8 +4467,8 @@
       "rack_id": "N01",
       "center_m": [
         34.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         34.25,
@@ -3166,12 +4481,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N01-B3-N-L3-1",
+      "rack_id": "N01",
+      "center_m": [
+        32.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        32.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N01-B3-N-L3-2",
+      "rack_id": "N01",
+      "center_m": [
+        34.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        34.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N01-B4-S-L1-1",
       "rack_id": "N01",
       "center_m": [
         35.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         35.75,
@@ -3188,8 +4539,8 @@
       "rack_id": "N01",
       "center_m": [
         37.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         37.25,
@@ -3206,8 +4557,8 @@
       "rack_id": "N01",
       "center_m": [
         35.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         35.75,
@@ -3224,8 +4575,8 @@
       "rack_id": "N01",
       "center_m": [
         37.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         37.25,
@@ -3238,12 +4589,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N01-B4-S-L3-1",
+      "rack_id": "N01",
+      "center_m": [
+        35.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        35.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N01-B4-S-L3-2",
+      "rack_id": "N01",
+      "center_m": [
+        37.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        37.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N01-B4-N-L1-1",
       "rack_id": "N01",
       "center_m": [
         35.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         35.75,
@@ -3260,8 +4647,8 @@
       "rack_id": "N01",
       "center_m": [
         37.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         37.25,
@@ -3278,8 +4665,8 @@
       "rack_id": "N01",
       "center_m": [
         35.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         35.75,
@@ -3296,8 +4683,8 @@
       "rack_id": "N01",
       "center_m": [
         37.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         37.25,
@@ -3310,12 +4697,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N01-B4-N-L3-1",
+      "rack_id": "N01",
+      "center_m": [
+        35.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        35.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N01-B4-N-L3-2",
+      "rack_id": "N01",
+      "center_m": [
+        37.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        37.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N02-B1-S-L1-1",
       "rack_id": "N02",
       "center_m": [
         43.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         43.75,
@@ -3332,8 +4755,8 @@
       "rack_id": "N02",
       "center_m": [
         45.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         45.25,
@@ -3350,8 +4773,8 @@
       "rack_id": "N02",
       "center_m": [
         43.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         43.75,
@@ -3368,8 +4791,8 @@
       "rack_id": "N02",
       "center_m": [
         45.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         45.25,
@@ -3382,12 +4805,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N02-B1-S-L3-1",
+      "rack_id": "N02",
+      "center_m": [
+        43.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        43.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N02-B1-S-L3-2",
+      "rack_id": "N02",
+      "center_m": [
+        45.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        45.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N02-B1-N-L1-1",
       "rack_id": "N02",
       "center_m": [
         43.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         43.75,
@@ -3404,8 +4863,8 @@
       "rack_id": "N02",
       "center_m": [
         45.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         45.25,
@@ -3422,8 +4881,8 @@
       "rack_id": "N02",
       "center_m": [
         43.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         43.75,
@@ -3440,8 +4899,8 @@
       "rack_id": "N02",
       "center_m": [
         45.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         45.25,
@@ -3454,12 +4913,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N02-B1-N-L3-1",
+      "rack_id": "N02",
+      "center_m": [
+        43.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        43.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N02-B1-N-L3-2",
+      "rack_id": "N02",
+      "center_m": [
+        45.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        45.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N02-B2-S-L1-1",
       "rack_id": "N02",
       "center_m": [
         46.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         46.75,
@@ -3476,8 +4971,8 @@
       "rack_id": "N02",
       "center_m": [
         48.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         48.25,
@@ -3494,8 +4989,8 @@
       "rack_id": "N02",
       "center_m": [
         46.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         46.75,
@@ -3512,8 +5007,8 @@
       "rack_id": "N02",
       "center_m": [
         48.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         48.25,
@@ -3526,12 +5021,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N02-B2-S-L3-1",
+      "rack_id": "N02",
+      "center_m": [
+        46.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        46.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N02-B2-S-L3-2",
+      "rack_id": "N02",
+      "center_m": [
+        48.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        48.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N02-B2-N-L1-1",
       "rack_id": "N02",
       "center_m": [
         46.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         46.75,
@@ -3548,8 +5079,8 @@
       "rack_id": "N02",
       "center_m": [
         48.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         48.25,
@@ -3566,8 +5097,8 @@
       "rack_id": "N02",
       "center_m": [
         46.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         46.75,
@@ -3584,8 +5115,8 @@
       "rack_id": "N02",
       "center_m": [
         48.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         48.25,
@@ -3598,12 +5129,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N02-B2-N-L3-1",
+      "rack_id": "N02",
+      "center_m": [
+        46.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        46.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N02-B2-N-L3-2",
+      "rack_id": "N02",
+      "center_m": [
+        48.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        48.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N02-B3-S-L1-1",
       "rack_id": "N02",
       "center_m": [
         49.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         49.75,
@@ -3620,8 +5187,8 @@
       "rack_id": "N02",
       "center_m": [
         51.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         51.25,
@@ -3638,8 +5205,8 @@
       "rack_id": "N02",
       "center_m": [
         49.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         49.75,
@@ -3656,8 +5223,8 @@
       "rack_id": "N02",
       "center_m": [
         51.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         51.25,
@@ -3670,12 +5237,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N02-B3-S-L3-1",
+      "rack_id": "N02",
+      "center_m": [
+        49.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        49.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N02-B3-S-L3-2",
+      "rack_id": "N02",
+      "center_m": [
+        51.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        51.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N02-B3-N-L1-1",
       "rack_id": "N02",
       "center_m": [
         49.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         49.75,
@@ -3692,8 +5295,8 @@
       "rack_id": "N02",
       "center_m": [
         51.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         51.25,
@@ -3710,8 +5313,8 @@
       "rack_id": "N02",
       "center_m": [
         49.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         49.75,
@@ -3728,8 +5331,8 @@
       "rack_id": "N02",
       "center_m": [
         51.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         51.25,
@@ -3742,12 +5345,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N02-B3-N-L3-1",
+      "rack_id": "N02",
+      "center_m": [
+        49.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        49.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N02-B3-N-L3-2",
+      "rack_id": "N02",
+      "center_m": [
+        51.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        51.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N02-B4-S-L1-1",
       "rack_id": "N02",
       "center_m": [
         52.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         52.75,
@@ -3764,8 +5403,8 @@
       "rack_id": "N02",
       "center_m": [
         54.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         54.25,
@@ -3782,8 +5421,8 @@
       "rack_id": "N02",
       "center_m": [
         52.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         52.75,
@@ -3800,8 +5439,8 @@
       "rack_id": "N02",
       "center_m": [
         54.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         54.25,
@@ -3814,12 +5453,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N02-B4-S-L3-1",
+      "rack_id": "N02",
+      "center_m": [
+        52.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        52.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N02-B4-S-L3-2",
+      "rack_id": "N02",
+      "center_m": [
+        54.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        54.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N02-B4-N-L1-1",
       "rack_id": "N02",
       "center_m": [
         52.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         52.75,
@@ -3836,8 +5511,8 @@
       "rack_id": "N02",
       "center_m": [
         54.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         54.25,
@@ -3854,8 +5529,8 @@
       "rack_id": "N02",
       "center_m": [
         52.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         52.75,
@@ -3872,8 +5547,8 @@
       "rack_id": "N02",
       "center_m": [
         54.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         54.25,
@@ -3886,12 +5561,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N02-B4-N-L3-1",
+      "rack_id": "N02",
+      "center_m": [
+        52.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        52.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N02-B4-N-L3-2",
+      "rack_id": "N02",
+      "center_m": [
+        54.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        54.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N03-B1-S-L1-1",
       "rack_id": "N03",
       "center_m": [
         60.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         60.75,
@@ -3908,8 +5619,8 @@
       "rack_id": "N03",
       "center_m": [
         62.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         62.25,
@@ -3926,8 +5637,8 @@
       "rack_id": "N03",
       "center_m": [
         60.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         60.75,
@@ -3944,8 +5655,8 @@
       "rack_id": "N03",
       "center_m": [
         62.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         62.25,
@@ -3958,12 +5669,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N03-B1-S-L3-1",
+      "rack_id": "N03",
+      "center_m": [
+        60.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        60.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N03-B1-S-L3-2",
+      "rack_id": "N03",
+      "center_m": [
+        62.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        62.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N03-B1-N-L1-1",
       "rack_id": "N03",
       "center_m": [
         60.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         60.75,
@@ -3980,8 +5727,8 @@
       "rack_id": "N03",
       "center_m": [
         62.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         62.25,
@@ -3998,8 +5745,8 @@
       "rack_id": "N03",
       "center_m": [
         60.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         60.75,
@@ -4016,8 +5763,8 @@
       "rack_id": "N03",
       "center_m": [
         62.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         62.25,
@@ -4030,12 +5777,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N03-B1-N-L3-1",
+      "rack_id": "N03",
+      "center_m": [
+        60.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        60.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N03-B1-N-L3-2",
+      "rack_id": "N03",
+      "center_m": [
+        62.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        62.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N03-B2-S-L1-1",
       "rack_id": "N03",
       "center_m": [
         63.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         63.75,
@@ -4052,8 +5835,8 @@
       "rack_id": "N03",
       "center_m": [
         65.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         65.25,
@@ -4070,8 +5853,8 @@
       "rack_id": "N03",
       "center_m": [
         63.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         63.75,
@@ -4088,8 +5871,8 @@
       "rack_id": "N03",
       "center_m": [
         65.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         65.25,
@@ -4102,12 +5885,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N03-B2-S-L3-1",
+      "rack_id": "N03",
+      "center_m": [
+        63.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        63.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N03-B2-S-L3-2",
+      "rack_id": "N03",
+      "center_m": [
+        65.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        65.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N03-B2-N-L1-1",
       "rack_id": "N03",
       "center_m": [
         63.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         63.75,
@@ -4124,8 +5943,8 @@
       "rack_id": "N03",
       "center_m": [
         65.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         65.25,
@@ -4142,8 +5961,8 @@
       "rack_id": "N03",
       "center_m": [
         63.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         63.75,
@@ -4160,8 +5979,8 @@
       "rack_id": "N03",
       "center_m": [
         65.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         65.25,
@@ -4174,12 +5993,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N03-B2-N-L3-1",
+      "rack_id": "N03",
+      "center_m": [
+        63.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        63.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N03-B2-N-L3-2",
+      "rack_id": "N03",
+      "center_m": [
+        65.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        65.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N03-B3-S-L1-1",
       "rack_id": "N03",
       "center_m": [
         66.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         66.75,
@@ -4196,8 +6051,8 @@
       "rack_id": "N03",
       "center_m": [
         68.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         68.25,
@@ -4214,8 +6069,8 @@
       "rack_id": "N03",
       "center_m": [
         66.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         66.75,
@@ -4232,8 +6087,8 @@
       "rack_id": "N03",
       "center_m": [
         68.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         68.25,
@@ -4246,12 +6101,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N03-B3-S-L3-1",
+      "rack_id": "N03",
+      "center_m": [
+        66.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        66.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N03-B3-S-L3-2",
+      "rack_id": "N03",
+      "center_m": [
+        68.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        68.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N03-B3-N-L1-1",
       "rack_id": "N03",
       "center_m": [
         66.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         66.75,
@@ -4268,8 +6159,8 @@
       "rack_id": "N03",
       "center_m": [
         68.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         68.25,
@@ -4286,8 +6177,8 @@
       "rack_id": "N03",
       "center_m": [
         66.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         66.75,
@@ -4304,8 +6195,8 @@
       "rack_id": "N03",
       "center_m": [
         68.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         68.25,
@@ -4318,12 +6209,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N03-B3-N-L3-1",
+      "rack_id": "N03",
+      "center_m": [
+        66.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        66.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N03-B3-N-L3-2",
+      "rack_id": "N03",
+      "center_m": [
+        68.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        68.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N03-B4-S-L1-1",
       "rack_id": "N03",
       "center_m": [
         69.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         69.75,
@@ -4340,8 +6267,8 @@
       "rack_id": "N03",
       "center_m": [
         71.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         71.25,
@@ -4358,8 +6285,8 @@
       "rack_id": "N03",
       "center_m": [
         69.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         69.75,
@@ -4376,8 +6303,8 @@
       "rack_id": "N03",
       "center_m": [
         71.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         71.25,
@@ -4390,12 +6317,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N03-B4-S-L3-1",
+      "rack_id": "N03",
+      "center_m": [
+        69.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        69.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N03-B4-S-L3-2",
+      "rack_id": "N03",
+      "center_m": [
+        71.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        71.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N03-B4-N-L1-1",
       "rack_id": "N03",
       "center_m": [
         69.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         69.75,
@@ -4412,8 +6375,8 @@
       "rack_id": "N03",
       "center_m": [
         71.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         71.25,
@@ -4430,8 +6393,8 @@
       "rack_id": "N03",
       "center_m": [
         69.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         69.75,
@@ -4448,8 +6411,8 @@
       "rack_id": "N03",
       "center_m": [
         71.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         71.25,
@@ -4462,12 +6425,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N03-B4-N-L3-1",
+      "rack_id": "N03",
+      "center_m": [
+        69.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        69.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N03-B4-N-L3-2",
+      "rack_id": "N03",
+      "center_m": [
+        71.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        71.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N04-B1-S-L1-1",
       "rack_id": "N04",
       "center_m": [
         77.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         77.75,
@@ -4484,8 +6483,8 @@
       "rack_id": "N04",
       "center_m": [
         79.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         79.25,
@@ -4502,8 +6501,8 @@
       "rack_id": "N04",
       "center_m": [
         77.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         77.75,
@@ -4520,8 +6519,8 @@
       "rack_id": "N04",
       "center_m": [
         79.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         79.25,
@@ -4534,12 +6533,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N04-B1-S-L3-1",
+      "rack_id": "N04",
+      "center_m": [
+        77.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        77.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N04-B1-S-L3-2",
+      "rack_id": "N04",
+      "center_m": [
+        79.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        79.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N04-B1-N-L1-1",
       "rack_id": "N04",
       "center_m": [
         77.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         77.75,
@@ -4556,8 +6591,8 @@
       "rack_id": "N04",
       "center_m": [
         79.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         79.25,
@@ -4574,8 +6609,8 @@
       "rack_id": "N04",
       "center_m": [
         77.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         77.75,
@@ -4592,8 +6627,8 @@
       "rack_id": "N04",
       "center_m": [
         79.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         79.25,
@@ -4606,12 +6641,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N04-B1-N-L3-1",
+      "rack_id": "N04",
+      "center_m": [
+        77.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        77.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N04-B1-N-L3-2",
+      "rack_id": "N04",
+      "center_m": [
+        79.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        79.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N04-B2-S-L1-1",
       "rack_id": "N04",
       "center_m": [
         80.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         80.75,
@@ -4628,8 +6699,8 @@
       "rack_id": "N04",
       "center_m": [
         82.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         82.25,
@@ -4646,8 +6717,8 @@
       "rack_id": "N04",
       "center_m": [
         80.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         80.75,
@@ -4664,8 +6735,8 @@
       "rack_id": "N04",
       "center_m": [
         82.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         82.25,
@@ -4678,12 +6749,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N04-B2-S-L3-1",
+      "rack_id": "N04",
+      "center_m": [
+        80.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        80.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N04-B2-S-L3-2",
+      "rack_id": "N04",
+      "center_m": [
+        82.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        82.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N04-B2-N-L1-1",
       "rack_id": "N04",
       "center_m": [
         80.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         80.75,
@@ -4700,8 +6807,8 @@
       "rack_id": "N04",
       "center_m": [
         82.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         82.25,
@@ -4718,8 +6825,8 @@
       "rack_id": "N04",
       "center_m": [
         80.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         80.75,
@@ -4736,8 +6843,8 @@
       "rack_id": "N04",
       "center_m": [
         82.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         82.25,
@@ -4750,12 +6857,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N04-B2-N-L3-1",
+      "rack_id": "N04",
+      "center_m": [
+        80.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        80.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N04-B2-N-L3-2",
+      "rack_id": "N04",
+      "center_m": [
+        82.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        82.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N04-B3-S-L1-1",
       "rack_id": "N04",
       "center_m": [
         83.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         83.75,
@@ -4772,8 +6915,8 @@
       "rack_id": "N04",
       "center_m": [
         85.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         85.25,
@@ -4790,8 +6933,8 @@
       "rack_id": "N04",
       "center_m": [
         83.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         83.75,
@@ -4808,8 +6951,8 @@
       "rack_id": "N04",
       "center_m": [
         85.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         85.25,
@@ -4822,12 +6965,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N04-B3-S-L3-1",
+      "rack_id": "N04",
+      "center_m": [
+        83.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        83.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N04-B3-S-L3-2",
+      "rack_id": "N04",
+      "center_m": [
+        85.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        85.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N04-B3-N-L1-1",
       "rack_id": "N04",
       "center_m": [
         83.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         83.75,
@@ -4844,8 +7023,8 @@
       "rack_id": "N04",
       "center_m": [
         85.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         85.25,
@@ -4862,8 +7041,8 @@
       "rack_id": "N04",
       "center_m": [
         83.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         83.75,
@@ -4880,8 +7059,8 @@
       "rack_id": "N04",
       "center_m": [
         85.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         85.25,
@@ -4894,12 +7073,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N04-B3-N-L3-1",
+      "rack_id": "N04",
+      "center_m": [
+        83.75,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        83.75,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N04-B3-N-L3-2",
+      "rack_id": "N04",
+      "center_m": [
+        85.25,
+        38.73,
+        1.95
+      ],
+      "approach_m": [
+        85.25,
+        42.0,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N04-B4-S-L1-1",
       "rack_id": "N04",
       "center_m": [
         86.75,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         86.75,
@@ -4916,8 +7131,8 @@
       "rack_id": "N04",
       "center_m": [
         88.25,
-        37.27,
-        0.35
+        37.17,
+        0
       ],
       "approach_m": [
         88.25,
@@ -4934,8 +7149,8 @@
       "rack_id": "N04",
       "center_m": [
         86.75,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         86.75,
@@ -4952,8 +7167,8 @@
       "rack_id": "N04",
       "center_m": [
         88.25,
-        37.27,
-        1.95
+        37.17,
+        0.98
       ],
       "approach_m": [
         88.25,
@@ -4966,12 +7181,48 @@
       "initial_visual_stock": false
     },
     {
+      "id": "N04-B4-S-L3-1",
+      "rack_id": "N04",
+      "center_m": [
+        86.75,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        86.75,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "N04-B4-S-L3-2",
+      "rack_id": "N04",
+      "center_m": [
+        88.25,
+        37.27,
+        1.95
+      ],
+      "approach_m": [
+        88.25,
+        34.0,
+        0
+      ],
+      "approach_yaw_deg": 90,
+      "tier": 3,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
       "id": "N04-B4-N-L1-1",
       "rack_id": "N04",
       "center_m": [
         86.75,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         86.75,
@@ -4988,8 +7239,8 @@
       "rack_id": "N04",
       "center_m": [
         88.25,
-        38.73,
-        0.35
+        38.83,
+        0
       ],
       "approach_m": [
         88.25,
@@ -5006,8 +7257,8 @@
       "rack_id": "N04",
       "center_m": [
         86.75,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         86.75,
@@ -5024,8 +7275,8 @@
       "rack_id": "N04",
       "center_m": [
         88.25,
-        38.73,
-        1.95
+        38.83,
+        0.98
       ],
       "approach_m": [
         88.25,
@@ -5038,1738 +7289,370 @@
       "initial_visual_stock": false
     },
     {
-      "id": "Y01-B1-S-L1-1",
-      "rack_id": "Y01",
+      "id": "N04-B4-N-L3-1",
+      "rack_id": "N04",
       "center_m": [
-        -14.25,
-        5.27,
-        0.35
+        86.75,
+        38.73,
+        1.95
       ],
       "approach_m": [
-        -14.25,
-        2.0,
+        86.75,
+        42.0,
         0
       ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y01-B1-S-L1-2",
-      "rack_id": "Y01",
-      "center_m": [
-        -12.75,
-        5.27,
-        0.35
-      ],
-      "approach_m": [
-        -12.75,
-        2.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
       "initial_visual_stock": false
     },
     {
-      "id": "Y01-B1-S-L2-1",
-      "rack_id": "Y01",
+      "id": "N04-B4-N-L3-2",
+      "rack_id": "N04",
       "center_m": [
-        -14.25,
-        5.27,
+        88.25,
+        38.73,
         1.95
       ],
       "approach_m": [
-        -14.25,
-        2.0,
+        88.25,
+        42.0,
         0
       ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y01-B1-S-L2-2",
-      "rack_id": "Y01",
-      "center_m": [
-        -12.75,
-        5.27,
-        1.95
-      ],
-      "approach_m": [
-        -12.75,
-        2.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
+      "approach_yaw_deg": -90,
+      "tier": 3,
+      "source_only": false,
       "initial_visual_stock": false
     },
     {
-      "id": "Y01-B1-N-L1-1",
-      "rack_id": "Y01",
+      "id": "WING-01",
+      "kind": "truck",
       "center_m": [
-        -14.25,
-        6.73,
-        0.35
+        -21.2,
+        -4.32,
+        0.9
       ],
       "approach_m": [
-        -14.25,
-        10.0,
+        -21.2,
+        -1.35,
         0
       ],
       "approach_yaw_deg": -90,
-      "tier": 1,
+      "tier": 0,
       "source_only": true,
       "initial_visual_stock": true
     },
     {
-      "id": "Y01-B1-N-L1-2",
-      "rack_id": "Y01",
+      "id": "STAGE-01",
+      "kind": "staging",
       "center_m": [
-        -12.75,
-        6.73,
-        0.35
-      ],
-      "approach_m": [
-        -12.75,
-        10.0,
+        -21.2,
+        16.2,
         0
       ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y01-B1-N-L2-1",
-      "rack_id": "Y01",
-      "center_m": [
-        -14.25,
-        6.73,
-        1.95
-      ],
       "approach_m": [
-        -14.25,
-        10.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y01-B1-N-L2-2",
-      "rack_id": "Y01",
-      "center_m": [
-        -12.75,
-        6.73,
-        1.95
-      ],
-      "approach_m": [
-        -12.75,
-        10.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y01-B2-S-L1-1",
-      "rack_id": "Y01",
-      "center_m": [
-        -11.25,
-        5.27,
-        0.35
-      ],
-      "approach_m": [
-        -11.25,
-        2.0,
+        -21.2,
+        12.95,
         0
       ],
       "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y01-B2-S-L1-2",
-      "rack_id": "Y01",
-      "center_m": [
-        -9.75,
-        5.27,
-        0.35
-      ],
-      "approach_m": [
-        -9.75,
-        2.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
+      "tier": 0,
+      "source_only": false,
       "initial_visual_stock": false
     },
     {
-      "id": "Y01-B2-S-L2-1",
-      "rack_id": "Y01",
+      "id": "WING-02",
+      "kind": "truck",
       "center_m": [
-        -11.25,
-        5.27,
-        1.95
+        -16.25,
+        -4.32,
+        0.9
       ],
       "approach_m": [
-        -11.25,
-        2.0,
+        -16.25,
+        -1.35,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 0,
+      "source_only": true,
+      "initial_visual_stock": true
+    },
+    {
+      "id": "STAGE-02",
+      "kind": "staging",
+      "center_m": [
+        -16.25,
+        16.2,
+        0
+      ],
+      "approach_m": [
+        -16.25,
+        12.95,
         0
       ],
       "approach_yaw_deg": 90,
-      "tier": 2,
+      "tier": 0,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "WING-03",
+      "kind": "truck",
+      "center_m": [
+        -11.3,
+        -4.32,
+        0.9
+      ],
+      "approach_m": [
+        -11.3,
+        -1.35,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 0,
       "source_only": true,
       "initial_visual_stock": true
     },
     {
-      "id": "Y01-B2-S-L2-2",
-      "rack_id": "Y01",
+      "id": "STAGE-03",
+      "kind": "staging",
       "center_m": [
-        -9.75,
-        5.27,
-        1.95
+        -11.3,
+        16.2,
+        0
       ],
       "approach_m": [
-        -9.75,
-        2.0,
+        -11.3,
+        12.95,
         0
       ],
       "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
+      "tier": 0,
+      "source_only": false,
       "initial_visual_stock": false
     },
     {
-      "id": "Y01-B2-N-L1-1",
-      "rack_id": "Y01",
+      "id": "WING-04",
+      "kind": "truck",
       "center_m": [
-        -11.25,
-        6.73,
-        0.35
+        -22.849999999999998,
+        -4.32,
+        0.9
       ],
       "approach_m": [
-        -11.25,
-        10.0,
+        -22.849999999999998,
+        -1.35,
         0
       ],
       "approach_yaw_deg": -90,
-      "tier": 1,
+      "tier": 0,
       "source_only": true,
       "initial_visual_stock": true
     },
     {
-      "id": "Y01-B2-N-L1-2",
-      "rack_id": "Y01",
+      "id": "STAGE-04",
+      "kind": "staging",
       "center_m": [
-        -9.75,
-        6.73,
-        0.35
-      ],
-      "approach_m": [
-        -9.75,
-        10.0,
+        -21.2,
+        13.0,
         0
       ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y01-B2-N-L2-1",
-      "rack_id": "Y01",
-      "center_m": [
-        -11.25,
-        6.73,
-        1.95
-      ],
       "approach_m": [
-        -11.25,
-        10.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y01-B2-N-L2-2",
-      "rack_id": "Y01",
-      "center_m": [
-        -9.75,
-        6.73,
-        1.95
-      ],
-      "approach_m": [
-        -9.75,
-        10.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y01-B3-S-L1-1",
-      "rack_id": "Y01",
-      "center_m": [
-        -8.25,
-        5.27,
-        0.35
-      ],
-      "approach_m": [
-        -8.25,
-        2.0,
+        -21.2,
+        9.75,
         0
       ],
       "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y01-B3-S-L1-2",
-      "rack_id": "Y01",
-      "center_m": [
-        -6.75,
-        5.27,
-        0.35
-      ],
-      "approach_m": [
-        -6.75,
-        2.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
+      "tier": 0,
+      "source_only": false,
       "initial_visual_stock": false
     },
     {
-      "id": "Y01-B3-S-L2-1",
-      "rack_id": "Y01",
+      "id": "WING-05",
+      "kind": "truck",
       "center_m": [
-        -8.25,
-        5.27,
-        1.95
+        -17.9,
+        -4.32,
+        0.9
       ],
       "approach_m": [
-        -8.25,
-        2.0,
+        -17.9,
+        -1.35,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 0,
+      "source_only": true,
+      "initial_visual_stock": true
+    },
+    {
+      "id": "STAGE-05",
+      "kind": "staging",
+      "center_m": [
+        -16.25,
+        13.0,
+        0
+      ],
+      "approach_m": [
+        -16.25,
+        9.75,
         0
       ],
       "approach_yaw_deg": 90,
-      "tier": 2,
+      "tier": 0,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "WING-06",
+      "kind": "truck",
+      "center_m": [
+        -12.950000000000001,
+        -4.32,
+        0.9
+      ],
+      "approach_m": [
+        -12.950000000000001,
+        -1.35,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 0,
       "source_only": true,
       "initial_visual_stock": true
     },
     {
-      "id": "Y01-B3-S-L2-2",
-      "rack_id": "Y01",
+      "id": "STAGE-06",
+      "kind": "staging",
       "center_m": [
-        -6.75,
-        5.27,
-        1.95
+        -11.3,
+        13.0,
+        0
       ],
       "approach_m": [
-        -6.75,
-        2.0,
+        -11.3,
+        9.75,
         0
       ],
       "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
+      "tier": 0,
+      "source_only": false,
       "initial_visual_stock": false
     },
     {
-      "id": "Y01-B3-N-L1-1",
-      "rack_id": "Y01",
+      "id": "WING-07",
+      "kind": "truck",
       "center_m": [
-        -8.25,
-        6.73,
-        0.35
+        -19.55,
+        -4.32,
+        0.9
       ],
       "approach_m": [
-        -8.25,
-        10.0,
+        -19.55,
+        -1.35,
         0
       ],
       "approach_yaw_deg": -90,
-      "tier": 1,
+      "tier": 0,
       "source_only": true,
       "initial_visual_stock": true
     },
     {
-      "id": "Y01-B3-N-L1-2",
-      "rack_id": "Y01",
+      "id": "STAGE-07",
+      "kind": "staging",
       "center_m": [
-        -6.75,
-        6.73,
-        0.35
-      ],
-      "approach_m": [
-        -6.75,
-        10.0,
+        -21.2,
+        9.8,
         0
       ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y01-B3-N-L2-1",
-      "rack_id": "Y01",
-      "center_m": [
-        -8.25,
-        6.73,
-        1.95
-      ],
       "approach_m": [
-        -8.25,
-        10.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y01-B3-N-L2-2",
-      "rack_id": "Y01",
-      "center_m": [
-        -6.75,
-        6.73,
-        1.95
-      ],
-      "approach_m": [
-        -6.75,
-        10.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y01-B4-S-L1-1",
-      "rack_id": "Y01",
-      "center_m": [
-        -5.25,
-        5.27,
-        0.35
-      ],
-      "approach_m": [
-        -5.25,
-        2.0,
+        -21.2,
+        6.55,
         0
       ],
       "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y01-B4-S-L1-2",
-      "rack_id": "Y01",
-      "center_m": [
-        -3.75,
-        5.27,
-        0.35
-      ],
-      "approach_m": [
-        -3.75,
-        2.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
+      "tier": 0,
+      "source_only": false,
       "initial_visual_stock": false
     },
     {
-      "id": "Y01-B4-S-L2-1",
-      "rack_id": "Y01",
+      "id": "WING-08",
+      "kind": "truck",
       "center_m": [
-        -5.25,
-        5.27,
-        1.95
+        -14.6,
+        -4.32,
+        0.9
       ],
       "approach_m": [
-        -5.25,
-        2.0,
+        -14.6,
+        -1.35,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 0,
+      "source_only": true,
+      "initial_visual_stock": true
+    },
+    {
+      "id": "STAGE-08",
+      "kind": "staging",
+      "center_m": [
+        -16.25,
+        9.8,
+        0
+      ],
+      "approach_m": [
+        -16.25,
+        6.55,
         0
       ],
       "approach_yaw_deg": 90,
-      "tier": 2,
+      "tier": 0,
+      "source_only": false,
+      "initial_visual_stock": false
+    },
+    {
+      "id": "WING-09",
+      "kind": "truck",
+      "center_m": [
+        -9.65,
+        -4.32,
+        0.9
+      ],
+      "approach_m": [
+        -9.65,
+        -1.35,
+        0
+      ],
+      "approach_yaw_deg": -90,
+      "tier": 0,
       "source_only": true,
       "initial_visual_stock": true
     },
     {
-      "id": "Y01-B4-S-L2-2",
-      "rack_id": "Y01",
+      "id": "STAGE-09",
+      "kind": "staging",
       "center_m": [
-        -3.75,
-        5.27,
-        1.95
+        -11.3,
+        9.8,
+        0
       ],
       "approach_m": [
-        -3.75,
-        2.0,
+        -11.3,
+        6.55,
         0
       ],
       "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y01-B4-N-L1-1",
-      "rack_id": "Y01",
-      "center_m": [
-        -5.25,
-        6.73,
-        0.35
-      ],
-      "approach_m": [
-        -5.25,
-        10.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y01-B4-N-L1-2",
-      "rack_id": "Y01",
-      "center_m": [
-        -3.75,
-        6.73,
-        0.35
-      ],
-      "approach_m": [
-        -3.75,
-        10.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y01-B4-N-L2-1",
-      "rack_id": "Y01",
-      "center_m": [
-        -5.25,
-        6.73,
-        1.95
-      ],
-      "approach_m": [
-        -5.25,
-        10.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y01-B4-N-L2-2",
-      "rack_id": "Y01",
-      "center_m": [
-        -3.75,
-        6.73,
-        1.95
-      ],
-      "approach_m": [
-        -3.75,
-        10.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B1-S-L1-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -14.25,
-        30.77,
-        0.35
-      ],
-      "approach_m": [
-        -14.25,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B1-S-L1-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -12.75,
-        30.77,
-        0.35
-      ],
-      "approach_m": [
-        -12.75,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B1-S-L2-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -14.25,
-        30.77,
-        1.95
-      ],
-      "approach_m": [
-        -14.25,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B1-S-L2-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -12.75,
-        30.77,
-        1.95
-      ],
-      "approach_m": [
-        -12.75,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B1-N-L1-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -14.25,
-        32.23,
-        0.35
-      ],
-      "approach_m": [
-        -14.25,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B1-N-L1-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -12.75,
-        32.23,
-        0.35
-      ],
-      "approach_m": [
-        -12.75,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B1-N-L2-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -14.25,
-        32.23,
-        1.95
-      ],
-      "approach_m": [
-        -14.25,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B1-N-L2-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -12.75,
-        32.23,
-        1.95
-      ],
-      "approach_m": [
-        -12.75,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B2-S-L1-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -11.25,
-        30.77,
-        0.35
-      ],
-      "approach_m": [
-        -11.25,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B2-S-L1-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -9.75,
-        30.77,
-        0.35
-      ],
-      "approach_m": [
-        -9.75,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B2-S-L2-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -11.25,
-        30.77,
-        1.95
-      ],
-      "approach_m": [
-        -11.25,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B2-S-L2-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -9.75,
-        30.77,
-        1.95
-      ],
-      "approach_m": [
-        -9.75,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B2-N-L1-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -11.25,
-        32.23,
-        0.35
-      ],
-      "approach_m": [
-        -11.25,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B2-N-L1-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -9.75,
-        32.23,
-        0.35
-      ],
-      "approach_m": [
-        -9.75,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B2-N-L2-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -11.25,
-        32.23,
-        1.95
-      ],
-      "approach_m": [
-        -11.25,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B2-N-L2-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -9.75,
-        32.23,
-        1.95
-      ],
-      "approach_m": [
-        -9.75,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B3-S-L1-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -8.25,
-        30.77,
-        0.35
-      ],
-      "approach_m": [
-        -8.25,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B3-S-L1-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -6.75,
-        30.77,
-        0.35
-      ],
-      "approach_m": [
-        -6.75,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B3-S-L2-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -8.25,
-        30.77,
-        1.95
-      ],
-      "approach_m": [
-        -8.25,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B3-S-L2-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -6.75,
-        30.77,
-        1.95
-      ],
-      "approach_m": [
-        -6.75,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B3-N-L1-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -8.25,
-        32.23,
-        0.35
-      ],
-      "approach_m": [
-        -8.25,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B3-N-L1-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -6.75,
-        32.23,
-        0.35
-      ],
-      "approach_m": [
-        -6.75,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B3-N-L2-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -8.25,
-        32.23,
-        1.95
-      ],
-      "approach_m": [
-        -8.25,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B3-N-L2-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -6.75,
-        32.23,
-        1.95
-      ],
-      "approach_m": [
-        -6.75,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B4-S-L1-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -5.25,
-        30.77,
-        0.35
-      ],
-      "approach_m": [
-        -5.25,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B4-S-L1-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -3.75,
-        30.77,
-        0.35
-      ],
-      "approach_m": [
-        -3.75,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B4-S-L2-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -5.25,
-        30.77,
-        1.95
-      ],
-      "approach_m": [
-        -5.25,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B4-S-L2-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -3.75,
-        30.77,
-        1.95
-      ],
-      "approach_m": [
-        -3.75,
-        27.5,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B4-N-L1-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -5.25,
-        32.23,
-        0.35
-      ],
-      "approach_m": [
-        -5.25,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B4-N-L1-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -3.75,
-        32.23,
-        0.35
-      ],
-      "approach_m": [
-        -3.75,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y02-B4-N-L2-1",
-      "rack_id": "Y02",
-      "center_m": [
-        -5.25,
-        32.23,
-        1.95
-      ],
-      "approach_m": [
-        -5.25,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y02-B4-N-L2-2",
-      "rack_id": "Y02",
-      "center_m": [
-        -3.75,
-        32.23,
-        1.95
-      ],
-      "approach_m": [
-        -3.75,
-        35.5,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B1-S-L1-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -14.25,
-        43.27,
-        0.35
-      ],
-      "approach_m": [
-        -14.25,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B1-S-L1-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -12.75,
-        43.27,
-        0.35
-      ],
-      "approach_m": [
-        -12.75,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B1-S-L2-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -14.25,
-        43.27,
-        1.95
-      ],
-      "approach_m": [
-        -14.25,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B1-S-L2-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -12.75,
-        43.27,
-        1.95
-      ],
-      "approach_m": [
-        -12.75,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B1-N-L1-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -14.25,
-        44.73,
-        0.35
-      ],
-      "approach_m": [
-        -14.25,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B1-N-L1-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -12.75,
-        44.73,
-        0.35
-      ],
-      "approach_m": [
-        -12.75,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B1-N-L2-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -14.25,
-        44.73,
-        1.95
-      ],
-      "approach_m": [
-        -14.25,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B1-N-L2-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -12.75,
-        44.73,
-        1.95
-      ],
-      "approach_m": [
-        -12.75,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B2-S-L1-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -11.25,
-        43.27,
-        0.35
-      ],
-      "approach_m": [
-        -11.25,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B2-S-L1-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -9.75,
-        43.27,
-        0.35
-      ],
-      "approach_m": [
-        -9.75,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B2-S-L2-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -11.25,
-        43.27,
-        1.95
-      ],
-      "approach_m": [
-        -11.25,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B2-S-L2-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -9.75,
-        43.27,
-        1.95
-      ],
-      "approach_m": [
-        -9.75,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B2-N-L1-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -11.25,
-        44.73,
-        0.35
-      ],
-      "approach_m": [
-        -11.25,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B2-N-L1-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -9.75,
-        44.73,
-        0.35
-      ],
-      "approach_m": [
-        -9.75,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B2-N-L2-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -11.25,
-        44.73,
-        1.95
-      ],
-      "approach_m": [
-        -11.25,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B2-N-L2-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -9.75,
-        44.73,
-        1.95
-      ],
-      "approach_m": [
-        -9.75,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B3-S-L1-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -8.25,
-        43.27,
-        0.35
-      ],
-      "approach_m": [
-        -8.25,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B3-S-L1-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -6.75,
-        43.27,
-        0.35
-      ],
-      "approach_m": [
-        -6.75,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B3-S-L2-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -8.25,
-        43.27,
-        1.95
-      ],
-      "approach_m": [
-        -8.25,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B3-S-L2-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -6.75,
-        43.27,
-        1.95
-      ],
-      "approach_m": [
-        -6.75,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B3-N-L1-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -8.25,
-        44.73,
-        0.35
-      ],
-      "approach_m": [
-        -8.25,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B3-N-L1-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -6.75,
-        44.73,
-        0.35
-      ],
-      "approach_m": [
-        -6.75,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B3-N-L2-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -8.25,
-        44.73,
-        1.95
-      ],
-      "approach_m": [
-        -8.25,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B3-N-L2-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -6.75,
-        44.73,
-        1.95
-      ],
-      "approach_m": [
-        -6.75,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B4-S-L1-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -5.25,
-        43.27,
-        0.35
-      ],
-      "approach_m": [
-        -5.25,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B4-S-L1-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -3.75,
-        43.27,
-        0.35
-      ],
-      "approach_m": [
-        -3.75,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B4-S-L2-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -5.25,
-        43.27,
-        1.95
-      ],
-      "approach_m": [
-        -5.25,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B4-S-L2-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -3.75,
-        43.27,
-        1.95
-      ],
-      "approach_m": [
-        -3.75,
-        40.0,
-        0
-      ],
-      "approach_yaw_deg": 90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B4-N-L1-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -5.25,
-        44.73,
-        0.35
-      ],
-      "approach_m": [
-        -5.25,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B4-N-L1-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -3.75,
-        44.73,
-        0.35
-      ],
-      "approach_m": [
-        -3.75,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 1,
-      "source_only": true,
-      "initial_visual_stock": false
-    },
-    {
-      "id": "Y03-B4-N-L2-1",
-      "rack_id": "Y03",
-      "center_m": [
-        -5.25,
-        44.73,
-        1.95
-      ],
-      "approach_m": [
-        -5.25,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
-      "initial_visual_stock": true
-    },
-    {
-      "id": "Y03-B4-N-L2-2",
-      "rack_id": "Y03",
-      "center_m": [
-        -3.75,
-        44.73,
-        1.95
-      ],
-      "approach_m": [
-        -3.75,
-        48.0,
-        0
-      ],
-      "approach_yaw_deg": -90,
-      "tier": 2,
-      "source_only": true,
+      "tier": 0,
+      "source_only": false,
       "initial_visual_stock": false
     }
   ],
   "stations": [
     {
       "id": "PICK-01",
-      "kind": "surveyed_floor_pickup",
+      "kind": "test_floor_pickup",
       "center_m": [
         -21,
         5,
@@ -6785,7 +7668,7 @@
     },
     {
       "id": "PICK-02",
-      "kind": "surveyed_floor_pickup",
+      "kind": "test_floor_pickup",
       "center_m": [
         -21,
         23,
@@ -6801,13 +7684,125 @@
     },
     {
       "id": "PICK-03",
-      "kind": "surveyed_floor_pickup",
+      "kind": "test_floor_pickup",
       "center_m": [
         -21,
         41,
         0
       ],
       "preferred_storage_rack": "N01",
+      "entry_directions_deg": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "PICK-04",
+      "kind": "test_floor_pickup",
+      "center_m": [
+        -21,
+        8,
+        0
+      ],
+      "preferred_storage_rack": "",
+      "entry_directions_deg": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "PICK-05",
+      "kind": "test_floor_pickup",
+      "center_m": [
+        -21,
+        12,
+        0
+      ],
+      "preferred_storage_rack": "",
+      "entry_directions_deg": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "PICK-06",
+      "kind": "test_floor_pickup",
+      "center_m": [
+        -21,
+        16,
+        0
+      ],
+      "preferred_storage_rack": "",
+      "entry_directions_deg": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "PICK-07",
+      "kind": "test_floor_pickup",
+      "center_m": [
+        -21,
+        28,
+        0
+      ],
+      "preferred_storage_rack": "",
+      "entry_directions_deg": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "PICK-08",
+      "kind": "test_floor_pickup",
+      "center_m": [
+        -21,
+        32,
+        0
+      ],
+      "preferred_storage_rack": "",
+      "entry_directions_deg": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "PICK-09",
+      "kind": "test_floor_pickup",
+      "center_m": [
+        -21,
+        36,
+        0
+      ],
+      "preferred_storage_rack": "",
+      "entry_directions_deg": [
+        0,
+        90,
+        180,
+        270
+      ]
+    },
+    {
+      "id": "PICK-10",
+      "kind": "test_floor_pickup",
+      "center_m": [
+        -21,
+        45,
+        0
+      ],
+      "preferred_storage_rack": "",
       "entry_directions_deg": [
         0,
         90,
@@ -7056,6 +8051,13 @@
       ]
     },
     {
+      "id": "YARD-06",
+      "xy_m": [
+        -18,
+        6
+      ]
+    },
+    {
       "id": "YARD-10",
       "xy_m": [
         -18,
@@ -7084,10 +8086,10 @@
       ]
     },
     {
-      "id": "YARD-21",
+      "id": "YARD-21.65",
       "xy_m": [
         -18,
-        21
+        21.65
       ]
     },
     {
@@ -7098,17 +8100,17 @@
       ]
     },
     {
-      "id": "YARD-29",
+      "id": "YARD-29.5",
       "xy_m": [
         -18,
-        29
+        29.5
       ]
     },
     {
-      "id": "YARD-33",
+      "id": "YARD-34.6",
       "xy_m": [
         -18,
-        33
+        34.6
       ]
     },
     {
@@ -7119,10 +8121,10 @@
       ]
     },
     {
-      "id": "YARD-40",
+      "id": "YARD-40.8",
       "xy_m": [
         -18,
-        40
+        40.8
       ]
     },
     {
@@ -7192,6 +8194,12 @@
   "route_edges": [
     {
       "a": "YARD-02",
+      "b": "YARD-06",
+      "nominal_width_m": 5,
+      "source": "authored circulation; usable width checked against the surveyed footprint at runtime"
+    },
+    {
+      "a": "YARD-06",
       "b": "YARD-10",
       "nominal_width_m": 5,
       "source": "authored circulation; usable width checked against the surveyed footprint at runtime"
@@ -7216,42 +8224,42 @@
     },
     {
       "a": "YARD-20",
-      "b": "YARD-21",
+      "b": "YARD-21.65",
       "nominal_width_m": 5,
       "source": "authored circulation; usable width checked against the surveyed footprint at runtime"
     },
     {
-      "a": "YARD-21",
+      "a": "YARD-21.65",
       "b": "YARD-25",
       "nominal_width_m": 5,
       "source": "authored circulation; usable width checked against the surveyed footprint at runtime"
     },
     {
       "a": "YARD-25",
-      "b": "YARD-29",
+      "b": "YARD-29.5",
       "nominal_width_m": 5,
       "source": "authored circulation; usable width checked against the surveyed footprint at runtime"
     },
     {
-      "a": "YARD-29",
-      "b": "YARD-33",
+      "a": "YARD-29.5",
+      "b": "YARD-34.6",
       "nominal_width_m": 5,
       "source": "authored circulation; usable width checked against the surveyed footprint at runtime"
     },
     {
-      "a": "YARD-33",
+      "a": "YARD-34.6",
       "b": "YARD-38",
       "nominal_width_m": 5,
       "source": "authored circulation; usable width checked against the surveyed footprint at runtime"
     },
     {
       "a": "YARD-38",
-      "b": "YARD-40",
+      "b": "YARD-40.8",
       "nominal_width_m": 5,
       "source": "authored circulation; usable width checked against the surveyed footprint at runtime"
     },
     {
-      "a": "YARD-40",
+      "a": "YARD-40.8",
       "b": "YARD-44",
       "nominal_width_m": 5,
       "source": "authored circulation; usable width checked against the surveyed footprint at runtime"
@@ -7645,6 +8653,384 @@
       "b": "N18_43",
       "nominal_width_m": 8,
       "source": "authored circulation; usable width checked against the surveyed footprint at runtime"
+    }
+  ],
+  "rack_beam_depth_m": 0.2,
+  "cargo_dimensions_m": [
+    0.85,
+    0.85,
+    0.5
+  ],
+  "truck": {
+    "deck_m": 0.9,
+    "deck_bounds_m": [
+      -23.7,
+      -6.2,
+      -8.8,
+      -3.65
+    ],
+    "docked": true,
+    "entry_m": [
+      22,
+      -4.93
+    ],
+    "exit_m": [
+      -68,
+      -4.93
+    ],
+    "road_width_m": 6.0,
+    "inner_stock": [
+      {
+        "id": "WING-INNER-01",
+        "center_m": [
+          -21.2,
+          -5.57,
+          0.9
+        ]
+      },
+      {
+        "id": "WING-INNER-02",
+        "center_m": [
+          -16.25,
+          -5.57,
+          0.9
+        ]
+      },
+      {
+        "id": "WING-INNER-03",
+        "center_m": [
+          -11.3,
+          -5.57,
+          0.9
+        ]
+      },
+      {
+        "id": "WING-INNER-04",
+        "center_m": [
+          -22.849999999999998,
+          -5.57,
+          0.9
+        ]
+      },
+      {
+        "id": "WING-INNER-05",
+        "center_m": [
+          -17.9,
+          -5.57,
+          0.9
+        ]
+      },
+      {
+        "id": "WING-INNER-06",
+        "center_m": [
+          -12.950000000000001,
+          -5.57,
+          0.9
+        ]
+      },
+      {
+        "id": "WING-INNER-07",
+        "center_m": [
+          -19.55,
+          -5.57,
+          0.9
+        ]
+      },
+      {
+        "id": "WING-INNER-08",
+        "center_m": [
+          -14.6,
+          -5.57,
+          0.9
+        ]
+      },
+      {
+        "id": "WING-INNER-09",
+        "center_m": [
+          -9.65,
+          -5.57,
+          0.9
+        ]
+      }
+    ]
+  },
+  "truck_landmarks_m": [
+    {
+      "center_m": [
+        -22.4,
+        -9.35,
+        0.35
+      ],
+      "size_m": [
+        1.45,
+        0.88,
+        0.7
+      ]
+    },
+    {
+      "center_m": [
+        -18.9,
+        -10.08,
+        0.35
+      ],
+      "size_m": [
+        1.45,
+        0.88,
+        0.7
+      ]
+    },
+    {
+      "center_m": [
+        -14.3,
+        -9.42,
+        0.35
+      ],
+      "size_m": [
+        1.45,
+        0.88,
+        0.7
+      ]
+    },
+    {
+      "center_m": [
+        -10.4,
+        -10.05,
+        0.35
+      ],
+      "size_m": [
+        1.45,
+        0.88,
+        0.7
+      ]
+    }
+  ],
+  "inbound_manifest": [
+    {
+      "load": "LOAD-WING-01",
+      "truck_slot": "WING-01",
+      "staging_slot": "STAGE-01",
+      "storage_slot": "S01-B2-S-L1-1",
+      "lane": 0,
+      "wave": 0
+    },
+    {
+      "load": "LOAD-WING-02",
+      "truck_slot": "WING-02",
+      "staging_slot": "STAGE-02",
+      "storage_slot": "S02-B2-N-L2-1",
+      "lane": 1,
+      "wave": 0
+    },
+    {
+      "load": "LOAD-WING-03",
+      "truck_slot": "WING-03",
+      "staging_slot": "STAGE-03",
+      "storage_slot": "N01-B2-N-L3-1",
+      "lane": 2,
+      "wave": 0
+    },
+    {
+      "load": "LOAD-WING-04",
+      "truck_slot": "WING-04",
+      "staging_slot": "STAGE-04",
+      "storage_slot": "S01-B2-S-L2-1",
+      "lane": 0,
+      "wave": 1
+    },
+    {
+      "load": "LOAD-WING-05",
+      "truck_slot": "WING-05",
+      "staging_slot": "STAGE-05",
+      "storage_slot": "S02-B2-N-L3-1",
+      "lane": 1,
+      "wave": 1
+    },
+    {
+      "load": "LOAD-WING-06",
+      "truck_slot": "WING-06",
+      "staging_slot": "STAGE-06",
+      "storage_slot": "N01-B2-N-L1-1",
+      "lane": 2,
+      "wave": 1
+    },
+    {
+      "load": "LOAD-WING-07",
+      "truck_slot": "WING-07",
+      "staging_slot": "STAGE-07",
+      "storage_slot": "S01-B2-S-L3-1",
+      "lane": 0,
+      "wave": 2
+    },
+    {
+      "load": "LOAD-WING-08",
+      "truck_slot": "WING-08",
+      "staging_slot": "STAGE-08",
+      "storage_slot": "S02-B2-N-L1-1",
+      "lane": 1,
+      "wave": 2
+    },
+    {
+      "load": "LOAD-WING-09",
+      "truck_slot": "WING-09",
+      "staging_slot": "STAGE-09",
+      "storage_slot": "N01-B2-N-L2-1",
+      "lane": 2,
+      "wave": 2
+    }
+  ],
+  "staging_bounds_m": [
+    -23.5,
+    8.65,
+    -9,
+    17.35
+  ],
+  "staging_exit_m": [
+    -5.6,
+    7.7,
+    0
+  ],
+  "parking_feed_m": [
+    -27.25,
+    7.7,
+    0
+  ],
+  "dock_lanes": [
+    {
+      "home_m": [
+        -21.2,
+        2.75,
+        0
+      ],
+      "bounds_m": [
+        -23.65,
+        -5.6,
+        -18.75,
+        17.25
+      ]
+    },
+    {
+      "home_m": [
+        -16.25,
+        2.75,
+        0
+      ],
+      "bounds_m": [
+        -18.7,
+        -5.6,
+        -13.8,
+        17.25
+      ]
+    },
+    {
+      "home_m": [
+        -11.3,
+        2.75,
+        0
+      ],
+      "bounds_m": [
+        -13.75,
+        -5.6,
+        -8.850000000000001,
+        17.25
+      ]
+    }
+  ],
+  "staging_landmarks_m": [
+    {
+      "center_m": [
+        -18.725,
+        10.6,
+        0.35
+      ],
+      "size_m": [
+        0.24,
+        1.45,
+        0.7
+      ]
+    },
+    {
+      "center_m": [
+        -18.725,
+        14.4,
+        0.35
+      ],
+      "size_m": [
+        0.24,
+        1.45,
+        0.7
+      ]
+    },
+    {
+      "center_m": [
+        -13.775,
+        10.6,
+        0.35
+      ],
+      "size_m": [
+        0.24,
+        1.45,
+        0.7
+      ]
+    },
+    {
+      "center_m": [
+        -13.775,
+        14.4,
+        0.35
+      ],
+      "size_m": [
+        0.24,
+        1.45,
+        0.7
+      ]
+    },
+    {
+      "center_m": [
+        -24.45,
+        10.3,
+        0.35
+      ],
+      "size_m": [
+        0.72,
+        1.65,
+        0.7
+      ]
+    },
+    {
+      "center_m": [
+        -24.5,
+        14.7,
+        0.35
+      ],
+      "size_m": [
+        0.72,
+        1.65,
+        0.7
+      ]
+    },
+    {
+      "center_m": [
+        -8.15,
+        11.5,
+        0.35
+      ],
+      "size_m": [
+        0.72,
+        1.65,
+        0.7
+      ]
+    },
+    {
+      "center_m": [
+        -7.9,
+        15.3,
+        0.35
+      ],
+      "size_m": [
+        0.72,
+        1.65,
+        0.7
+      ]
     }
   ],
   "portals": [

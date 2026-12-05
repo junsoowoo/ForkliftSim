@@ -58,9 +58,12 @@ namespace SensorDrive
     }
     void FModel::Control(double Dt,FVector2D Command,double Yaw,bool Hold,double SpeedCap,double YawCap)
     {
+        ControlVelocity(Dt,Command.GetClampedToMaxSize(1.)*FMath::Min(Spec.MaxSpeed,SpeedCap),Yaw,Hold,YawCap);
+    }
+    void FModel::ControlVelocity(double Dt,FVector2D VelocityMps,double Yaw,bool Hold,double YawCap)
+    {
         if(Hold||!Ready){Target=FVector2D::ZeroVector;YawTarget=0;HeadingTarget=Predicted(NowS).Yaw;for(int I=0;I<4;++I)Torque[I]=Integral[I]=Targets[I]=0;return;}
-        if(Command.Size()>1)Command.Normalize();Command*=FMath::Min(Spec.MaxSpeed,SpeedCap);
-        const FVector2D D=Command-Target;Target+=D.GetSafeNormal()*FMath::Min(D.Size(),Spec.Acceleration*Dt);
+        const FVector2D D=VelocityMps-Target;Target+=D.GetSafeNormal()*FMath::Min(D.Size(),Spec.Acceleration*Dt);
         const double Y=FMath::Clamp(Yaw,-1.,1.)*FMath::Min(Spec.MaxYaw,YawCap);YawTarget+=FMath::Clamp(Y-YawTarget,-Spec.Acceleration*Dt,Spec.Acceleration*Dt);
         HeadingTarget=FMath::UnwindRadians(HeadingTarget+YawTarget*Dt);
         const double HeadingError=FMath::UnwindRadians(HeadingTarget-Predicted(NowS).Yaw);

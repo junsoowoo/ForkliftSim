@@ -12,7 +12,7 @@ export class TaskBroker {
   if(kind==='enqueue'){
    if(!Array.isArray(body.tasks)||!body.tasks.length||body.tasks.length>10)throw new Error('Register 1–10 tasks per batch');
    const seen=new Set(),known=new Set((board.loads??[]).map(l=>l.id)),slots=new Set(latest.frame.fleet.slots.map(s=>s.id));
-   command.tasks=body.tasks.map(t=>{if(!t||!known.has(t.load_id)||seen.has(t.load_id)||typeof t.destination!=='string'||(t.destination&&!slots.has(t.destination))||!Number.isInteger(t.priority)||t.priority<0||t.priority>9||![1,2].includes(t.tier))throw new Error('Invalid or duplicate load / destination / priority / tier');seen.add(t.load_id);return {load_id:t.load_id,destination:t.destination,priority:t.priority,tier:t.tier};});
+   command.tasks=body.tasks.map(t=>{if(!t||!known.has(t.load_id)||seen.has(t.load_id)||typeof t.destination!=='string'||(t.destination&&!slots.has(t.destination))||!Number.isInteger(t.priority)||t.priority<0||t.priority>9||![1,2,3].includes(t.tier))throw new Error('Invalid or duplicate load / destination / priority / tier');seen.add(t.load_id);return {load_id:t.load_id,destination:t.destination,priority:t.priority,tier:t.tier};});
   }else{if(typeof body.task_id!=='string'||!/^TASK-[0-9]{4,}$/.test(body.task_id))throw new Error('Invalid task ID');command.task_id=body.task_id;}
   const fingerprint=createHash('sha256').update(JSON.stringify(command)).digest('hex'),old=this.requests.get(body.request_id);
   if(old){if(old.fingerprint!==fingerprint)throw Object.assign(new Error('Request ID reused with different content'),{status:409});return old;}

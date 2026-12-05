@@ -1,5 +1,5 @@
 param([string]$EngineRoot='C:\Program Files\Epic Games\UE_5.6',
- [ValidateSet('performance','dispatch','gate','gate_pickup','detour','sensor_stop','watchdog','obstacle','resume','transfer','upper','rack_transfer','full_transfer','track_recovery','rack_height_recheck')][string[]]$Cases=@('performance','dispatch','gate','detour','sensor_stop','watchdog','obstacle','resume','transfer','upper','rack_transfer'),
+ [ValidateSet('performance','dispatch','gate','gate_pickup','detour','sensor_stop','watchdog','obstacle','resume','transfer','upper','rack_transfer','full_transfer','track_recovery','rack_height_recheck','lidar_topview_motion')][string[]]$Cases=@('performance','dispatch','gate','detour','sensor_stop','watchdog','obstacle','resume','transfer','upper','rack_transfer'),
  [int]$WebPort=4184,[ValidateSet(480,960,1920)][int]$PhysicsHz=960,[ValidateRange(8,127)][int]$SolverIterations=32,[switch]$FullRateCameras,[switch]$ParallelPhysics,[switch]$RealtimeClock,
  [switch]$ReferenceDeck,[switch]$FullFrameDetection)
 $ErrorActionPreference='Stop';$projectRoot=Split-Path -Parent $PSScriptRoot

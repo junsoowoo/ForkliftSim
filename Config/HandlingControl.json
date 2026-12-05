@@ -1,6 +1,8 @@
 {
   "source": "Local handling controller assumptions, not a certified safety controller. Surveyed rack station; known initial odometry frame. No actor pose feedback.",
   "max_drive_mps": 0.12,
+  "truck_insert_mps": 0.15,
+  "truck_withdraw_mps": 0.24,
   "max_strafe_mps": 0.06,
   "max_yaw_rad_s": 0.08,
   "insert_depth_m": 1.075,

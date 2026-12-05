@@ -7,6 +7,13 @@ bool Handling::FSpec::Load(FString& Error)
     FString Text;TSharedPtr<FJsonObject> J;if(!FFileHelper::LoadFileToString(Text,*(FPaths::ProjectConfigDir()/TEXT("HandlingControl.json")))||!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),J)||!J){Error=TEXT("Cannot read HandlingControl.json");return false;}
     struct F{const TCHAR* K;double* V;};F Fields[]={{TEXT("max_drive_mps"),&Speed},{TEXT("max_strafe_mps"),&Strafe},{TEXT("max_yaw_rad_s"),&Yaw},{TEXT("insert_depth_m"),&Depth},{TEXT("withdraw_m"),&Withdraw},{TEXT("carry_height_m"),&Carry},{TEXT("lift_clearance_m"),&Clear},{TEXT("stage_timeout_s"),&StageTimeout},{TEXT("job_timeout_s"),&JobTimeout},{TEXT("settle_dwell_s"),&Dwell},{TEXT("sensor_stale_s"),&Stale},{TEXT("max_station_approach_m"),&MaxApproach}};
     for(auto& V:Fields)if(!J->TryGetNumberField(V.K,*V.V)||!FMath::IsFinite(*V.V)||*V.V<=0){Error=TEXT("Invalid handling coefficient");return false;}
+    if(J->HasField(TEXT("truck_insert_mps"))&&!J->TryGetNumberField(TEXT("truck_insert_mps"),TruckInsertSpeed))
+    {Error=TEXT("Invalid truck insertion speed");return false;}
+    if(J->HasField(TEXT("truck_withdraw_mps"))&&!J->TryGetNumberField(TEXT("truck_withdraw_mps"),TruckWithdrawSpeed))
+    {Error=TEXT("Invalid truck withdrawal speed");return false;}
+    if(!FMath::IsFinite(TruckInsertSpeed)||TruckInsertSpeed<=0.||TruckInsertSpeed>.15||
+        !FMath::IsFinite(TruckWithdrawSpeed)||TruckWithdrawSpeed<=0.||TruckWithdrawSpeed>.30)
+    {Error=TEXT("Truck handling speed outside supported bounds");return false;}
     if(Speed>.15||Strafe>.08||Yaw>.1||Depth<1.06||Depth>1.1||Withdraw<1.3||Withdraw>1.6||Carry>.4||Clear<.1||Clear>.2||Dwell<.3||Stale>.5||StageTimeout>60||JobTimeout>180||MaxApproach>3){Error=TEXT("Handling bounds unsupported");return false;}return true;
 }
 void Handling::FModel::Transition(const TCHAR* Next,double Now){State=Next;StageS=Now;StableS=0;VisionLostS=-1;}
@@ -27,7 +34,7 @@ bool Handling::FModel::Start(const FInput& I,ERequest R)
     else if(I.Load[0]>80||I.Load[1]>80){Reason=TEXT("pickup_requires_empty_forks");return false;}
     Faulted=false;FailedStage.Empty();Active=true;FullSeen=false;TransferSeen=false;StartS=I.Now;StartPose=I.Pose;HeightTarget=I.Height;ReferenceLoad=I.Load[0]+I.Load[1];Receipt=Place;
     TrackGapSince=-1;TrackRecoveries=0;AlignmentSince=-1;
-    HeightRecheckSince=-1;HeightRechecks=0;MayHaveEntered=false;
+    HeightRecheckSince=-1;VerifiedRackHeightM=-1;HeightRechecks=0;MayHaveEntered=false;
     Transition(Place?TEXT("place_raise"):TEXT("pick_height"),I.Now);return true;
 }
 void Handling::FModel::Step(const FInput& I)
@@ -57,7 +64,13 @@ void Handling::FModel::Step(const FInput& I)
     {if(Stable(PickupGeometry&&I.Vision&&Still,I.Dt))Transition(TEXT("align"),I.Now);}
     else if(State==TEXT("align")||State==TEXT("insert"))
     {
-        if(HeightRecheckSince>=0&&!PickupGeometry){Stop(TEXT("preinsert_height_evidence_lost"));return;}
+        if(HeightRecheckSince>=0&&!PickupGeometry)
+        {
+            // Stay braked at the measured height while the next depth frame is acquired.
+            HeightTarget=I.Height;StableS=0;
+            if(!I.Camera||I.Now-HeightRecheckSince>4.)Stop(TEXT("preinsert_height_evidence_lost"));
+            return;
+        }
         if(!I.Camera||(!PickupGeometry&&(State!=TEXT("insert")||!I.TargetLocked)))
         {Stop(TEXT("pallet_track_or_camera_lost"));return;}
         if(!PickupGeometry&&TrackGapSince<0)
@@ -115,6 +128,7 @@ void Handling::FModel::Step(const FInput& I)
             {
                 HeightRecheckSince=I.Now;
                 HeightRecheckStartM=I.Height;
+                VerifiedRackHeightM=-1;
                 ++HeightRechecks;
                 StableS=0;
             }
@@ -135,6 +149,7 @@ void Handling::FModel::Step(const FInput& I)
                 }
                 if(Stable(Verified&&AboveShelf&&I.Aligned&&FMath::Abs(I.Z)<.009,I.Dt)&&I.Vision)
                 {
+                    VerifiedRackHeightM=I.Height;
                     HeightRecheckSince=-1;AlignmentSince=-1;StableS=0;Reason.Empty();
                 }
                 return;
@@ -142,7 +157,9 @@ void Handling::FModel::Step(const FInput& I)
             if(!I.Aligned||FMath::Abs(I.Y)>.045||FMath::Abs(I.Yaw)>.04){StableS=0;Reason=TEXT("alignment_recheck_hold");if(AlignmentSince<0)AlignmentSince=I.Now;if(I.Now-AlignmentSince>1)Stop(TEXT("insertion_alignment_lost"));return;}
             AlignmentSince=-1;Reason.Empty();
             // No yaw/side correction inside occupied channels.
-            Velocity.X=FMath::Clamp((Spec.Depth-Depth)*.8,0.,Spec.Speed);Brake=Depth>=Spec.Depth;
+            const bool Settling=I.Full&&FullSeen&&Depth>=Spec.Depth-.006;
+            const double Speed=Spec.TruckPickup?Spec.TruckInsertSpeed:Spec.Speed;
+            Velocity.X=FMath::Clamp((Spec.Depth-Depth)*.8,0.,Speed);Brake=Depth>=Spec.Depth||Settling;
             if(Brake)Velocity.X=0;
             if(!I.Full)StableS=0;
             if(I.Full){FullSeen=true;if(Stable(Still&&Depth>=Spec.Depth-.006,I.Dt)){InsertionHeight=I.Height;HeightTarget=Tier+Spec.Clear;Transition(TEXT("pick_lift"),I.Now);}}
@@ -160,7 +177,11 @@ void Handling::FModel::Step(const FInput& I)
         Permit=true;const bool Pick=State==TEXT("pick_withdraw");
         if(Pick&&(I.Load[0]+I.Load[1]<ReferenceLoad*.55)){Stop(TEXT("carried_load_lost"));return;}
         if(!Pick&&I.Load[0]+I.Load[1]>(Spec.SurveyRack?100.:FMath::Max(100.,ReferenceLoad*.15))){Stop(TEXT("load_recontact_during_withdrawal"));return;}
-        if(Move(WithdrawPose.X-Spec.Withdraw*FMath::Cos(WithdrawPose.Yaw),WithdrawPose.Y-Spec.Withdraw*FMath::Sin(WithdrawPose.Yaw),WithdrawPose.Yaw,Spec.Speed))Transition(TEXT("lower_to_carry"),I.Now);
+        const bool LoadedTruckWithdrawal=Pick&&Spec.TruckPickup&&Receipt&&I.HeelValid&&
+            FMath::Min(I.HeelDepth[0],I.HeelDepth[1])>.99&&FMath::Abs(I.HeelDepth[0]-I.HeelDepth[1])<.08&&
+            FMath::Min(I.Load[0],I.Load[1])>80.&&I.Height>=Tier+.07;
+        const double Speed=LoadedTruckWithdrawal?Spec.TruckWithdrawSpeed:Spec.Speed;
+        if(Move(WithdrawPose.X-Spec.Withdraw*FMath::Cos(WithdrawPose.Yaw),WithdrawPose.Y-Spec.Withdraw*FMath::Sin(WithdrawPose.Yaw),WithdrawPose.Yaw,Speed))Transition(TEXT("lower_to_carry"),I.Now);
     }
     else if(State==TEXT("lower_to_carry"))
     {if(Receipt&&I.Load[0]+I.Load[1]<ReferenceLoad*.55){Stop(TEXT("carried_load_lost"));return;}if(Stable(HeightAt(Spec.SurveyRack&&Place?0:Spec.Carry)&&Still,I.Dt)){Active=false;Transition(TEXT("complete"),I.Now);}}
@@ -193,7 +214,13 @@ bool Handling::FModel::TargetPoint(FVector2D P) const
         const double X=Spec.ForkCenter+1.1-Spec.PalletHalfWidth-FMath::Min(Last.Depth[0],Last.Depth[1]);
         if(P.X>=X-.12&&P.X<=X+(Spec.SurveyRack?Spec.PalletLength+.12:1.34)&&FMath::Abs(P.Y-Last.Y)<.62)return true;
     }
-    if(Receipt||(State==TEXT("pick_lift")&&FullSeen)||State==TEXT("place_withdraw"))
+    const bool Withdrawing=State==TEXT("place_withdraw");
+    const double C=FMath::Cos(Last.Pose.Yaw),S=FMath::Sin(Last.Pose.Yaw);
+    const FVector2D StationPoint(Last.Pose.X+C*P.X-S*P.Y,Last.Pose.Y+S*P.X+C*P.Y);
+    if(Withdrawing&&Spec.SurveyRack&&TransferSeen&&P.X>Spec.WheelFront+.04&&
+        FMath::Abs(StationPoint.X-Spec.RackX)<Spec.PalletLength*.5+.08&&
+        FMath::Abs(StationPoint.Y-Spec.RackY)<Spec.PalletHalfWidth+.07)return true;
+    if(Receipt||(State==TEXT("pick_lift")&&FullSeen)||(Withdrawing&&!Spec.SurveyRack))
     {
         if(State!=TEXT("place_withdraw")&&Last.HeelValid&&FMath::Min(Last.HeelDepth[0],Last.HeelDepth[1])>.99&&FMath::Abs(Last.HeelDepth[0]-Last.HeelDepth[1])<.08)
         {
@@ -205,7 +232,8 @@ bool Handling::FModel::TargetPoint(FVector2D P) const
     // The lower shelf top is at Spec.Low. After a measured height recheck,
     // permit its surveyed beam only with a positive measured lift margin and
     // a still-aligned, locked opening. Wheel and upright exclusions below apply.
-    const bool RecheckedOpening=State==TEXT("insert")&&Last.TargetLocked&&Last.Camera&&Last.Geometry&&Last.Aligned&&FMath::Abs(Last.Z)<.009;
+    const bool RecheckedOpening=State==TEXT("insert")&&Last.TargetLocked&&Last.Camera&&Last.Geometry&&Last.Aligned&&
+        VerifiedRackHeightM>=0&&FMath::Abs(Last.Height-VerifiedRackHeightM)<=.006;
     const bool VerifiedLift=State==TEXT("pick_lift")&&FullSeen&&Last.Velocity.Size2D()<.025&&FMath::Abs(Last.Velocity.Z)<.025;
     const bool CheckedLowShelf=!Place&&HeightRechecks>0&&HeightRecheckSince<0&&FMath::IsNearlyEqual(Tier,Spec.Low,.005)&&
         Last.Height>=Spec.Low+.006&&(RecheckedOpening||VerifiedLift);
@@ -214,17 +242,14 @@ bool Handling::FModel::TargetPoint(FVector2D P) const
         // Reserve each 120 mm upright plus 25 mm range/pose allowance.
         // A surveyed low shelf cross-beam is below the raised blades and main
         // deck. Keep wheel stopping clearance and NEVER include the uprights.
-        const double C=FMath::Cos(Last.Pose.Yaw),S=FMath::Sin(Last.Pose.Yaw);const FVector2D W(Last.Pose.X+C*P.X-S*P.Y,Last.Pose.Y+S*P.X+C*P.Y);
         // Include the complete unresolved 50 mm minimum-range segment around
         // the surveyed 65 mm beam, plus the measured pose/range tolerance.
-        if((FMath::Abs(W.X-Spec.BeamX)<.11||FMath::Abs(W.X-(Spec.BeamX+1.4))<.11)&&W.Y>Spec.BeamLeft+.085&&W.Y<Spec.BeamRight-.085)return true;
+        if((FMath::Abs(StationPoint.X-Spec.BeamX)<.11||FMath::Abs(StationPoint.X-(Spec.BeamX+1.4))<.11)&&StationPoint.Y>Spec.BeamLeft+.085&&StationPoint.Y<Spec.BeamRight-.085)return true;
     }
     if(!Spec.SurveyRack&&(Place||Tier>0))
     {
-        const double C=FMath::Cos(Last.Pose.Yaw),S=FMath::Sin(Last.Pose.Yaw);
-        const FVector2D W(Last.Pose.X+C*P.X-S*P.Y,Last.Pose.Y+S*P.X+C*P.Y);
         for(double DX:{-Spec.RackDepth*.5,Spec.RackDepth*.5})for(double DY:{-Spec.RackWidth*.5-.05,Spec.RackWidth*.5+.05})
-            if(FMath::Abs(W.X-Spec.RackX-DX)<.12&&FMath::Abs(W.Y-Spec.RackY-DY)<.12)return true;
+            if(FMath::Abs(StationPoint.X-Spec.RackX-DX)<.12&&FMath::Abs(StationPoint.Y-Spec.RackY-DY)<.12)return true;
     }
     return false;
 }

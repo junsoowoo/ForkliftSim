@@ -637,8 +637,11 @@ void AStabilityLab::Tick(float Dt)
         if(TimeS>2 && W->bGrounded) MaxLateralSlip=FMath::Max(MaxLateralSlip,FMath::Abs(W->LateralSlipMps));
     }
     for(AForkTineActor* T:Fork->Tines) T->UpdateStructure();
-    if(bPayload) UpdatePayload(Dt,PreviousPhysicsDt);
-    if(bPayload) UpdateCargo(Dt,PreviousPhysicsDt);
+    if(bPayload&&Pallet)
+    {
+        UpdatePayload(Dt,PreviousPhysicsDt);
+        UpdateCargo(Dt,PreviousPhysicsDt);
+    }
     if(TimeS>2)
     { MaxSideSpeed=FMath::Max(MaxSideSpeed,FMath::Abs(LateralMps)); MaxTilt=FMath::Max(MaxTilt,TiltDeg); MaxYawRate=FMath::Max(MaxYawRate,FMath::Abs(YawDegS)); MaxSpeed=FMath::Max(MaxSpeed,FMath::Abs(SpeedMps)); MinGrounded=FMath::Min(MinGrounded,Grounded); MaxForkHeight=FMath::Max(MaxForkHeight,ForkHeightM); }
     if(TestMode==TEXT("swerve_load") && TimeS>3)

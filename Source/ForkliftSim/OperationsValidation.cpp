@@ -10,8 +10,90 @@
 void ACampusOperations::OperationsValidation(float Dt)
 {
  if(TestStage==99||!Active())return;auto* V=Active();
- auto Finish=[&](bool Pass,const FString& Why){SaveTasks();auto J=TasksTelemetry();J->SetBoolField(TEXT("pass"),Pass);J->SetStringField(TEXT("case"),TestCase);J->SetStringField(TEXT("reason"),Why);J->SetNumberField(TEXT("observed_game_fps"),V->GameFPS());J->SetNumberField(TEXT("sim_wall_ratio"),V->ProgressRatio());J->SetStringField(TEXT("scope"),TEXT("Native physical rigs, actual sensor velocity, integrated motor/pump energy. Initialization-only routing and near-threshold SOC fixtures; no position or task-completion teleport."));FString T;FJsonSerializer::Serialize(J,TJsonWriterFactory<>::Create(&T));const FString Folder=FPaths::ProjectSavedDir()/TEXT("Validation/Operations");IFileManager::Get().MakeDirectory(*Folder,true);FFileHelper::SaveStringToFile(T,*(Folder/(TestCase+TEXT(".json"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);UE_LOG(LogTemp,Display,TEXT("OPERATIONS %s case=%s reason=%s"),Pass?TEXT("PASS"):TEXT("FAIL"),*TestCase,*Why);TestStage=99;FGenericPlatformMisc::RequestExitWithStatus(false,Pass?0:1);};
- if(TestCase==TEXT("ops_outdoor_dispatch"))
+ const bool StagingExitOnly=TestCase==TEXT("ops_inbound_staging_exit");
+ const bool InnerStockFixture=TestCase==TEXT("ops_inbound_inner_stock");
+ auto Finish=[&](bool Pass,const FString& Why){SaveTasks();auto J=TasksTelemetry();J->SetBoolField(TEXT("pass"),Pass);J->SetStringField(TEXT("case"),TestCase);J->SetStringField(TEXT("reason"),Why);J->SetNumberField(TEXT("observed_game_fps"),V->GameFPS());J->SetNumberField(TEXT("sim_wall_ratio"),V->ProgressRatio());
+ if(StagingExitOnly||InnerStockFixture){J->SetNumberField(TEXT("peak_loaded_transit_mps"),TestPeakLoadedMps);J->SetNumberField(TEXT("loaded_time_at_or_above_5_kph_s"),TestLoadedCruiseS);}
+ J->SetStringField(TEXT("scope"),TEXT("Native physical rigs, actual sensor velocity, integrated motor/pump energy. Initialization-only routing and near-threshold SOC fixtures; no position or task-completion teleport."));FString T;FJsonSerializer::Serialize(J,TJsonWriterFactory<>::Create(&T));const FString Folder=FPaths::ProjectSavedDir()/TEXT("Validation/Operations");IFileManager::Get().MakeDirectory(*Folder,true);FFileHelper::SaveStringToFile(T,*(Folder/(TestCase+TEXT(".json"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);UE_LOG(LogTemp,Display,TEXT("OPERATIONS %s case=%s reason=%s"),Pass?TEXT("PASS"):TEXT("FAIL"),*TestCase,*Why);TestStage=99;FGenericPlatformMisc::RequestExitWithStatus(false,Pass?0:1);};
+ const bool ParkingOnly=TestCase==TEXT("ops_inbound_parking");
+ auto MeasureLoadedCruise=[&]()
+ {
+  bool AtCruise=false;
+  for(const AStabilityLab* Vehicle:Vehicles)
+  {
+   const auto* J=Job(Vehicle->VehicleId);if(!J||!J->Carrying||!J->PickupReceipt||!J->Travelling())continue;
+   const double ActualMps=FVector2D(Vehicle->SpeedMps,Vehicle->LateralMps).Size();
+   TestPeakLoadedMps=FMath::Max(TestPeakLoadedMps,ActualMps);
+   AtCruise|=ActualMps>=5./3.6;
+  }
+  if(AtCruise)TestLoadedCruiseS+=Dt;
+ };
+ if(TestCase==TEXT("ops_inbound_flow")||TestCase==TEXT("ops_inbound_dock_parallel")||ParkingOnly||InnerStockFixture)
+ {
+  if(Age<5&&TaskBoard.Tasks.Num()){Finish(false,TEXT("dispatch before truck arrival"));return;}
+  if(Age<5&&!InnerStockFixture)for(int I=0;I<DockLanes.Num();++I)
+  {
+   const auto* Vehicle=Vehicles[I].Get();
+   if(FVector2D(Vehicle->Chassis->GetActorLocation()/100.-ParkingStartM[I]).Size()>.12||VehicleEngaged(*Vehicle))
+   {Finish(false,TEXT("AGV moved or did not spawn in its parking bay before truck arrival"));return;}
+  }
+  if(InboundPhase==5)for(const auto& P:Jobs)if(P.Value.Kind==TEXT("dock_position")&&P.Value.Held())
+  {Finish(false,P.Key+TEXT(": parking transfer ")+P.Value.Reason);return;}
+  for(const auto& T:TaskBoard.Tasks)if(T.RecoveryRequired){Finish(false,T.Load+TEXT(": ")+T.Phase+TEXT(" ")+T.Reason);return;}
+  if(ParkingOnly||InnerStockFixture)
+  {
+   if(InnerStockFixture)MeasureLoadedCruise();
+   const bool Delivered=InnerStockFixture&&InboundManifest.ContainsByPredicate([&](const FInboundPallet& P)
+   {return P.Wave==0&&Inventory.Loads[P.Load].Slot==P.Stage;});
+   if(PeakDockWithdraw==DockLanes.Num()&&(!InnerStockFixture||(Delivered&&TestLoadedCruiseS>=1.)))
+   {Finish(true,InnerStockFixture?TEXT("three parallel withdrawals with the inner row present, loaded travel at or above 5 km/h and physical floor placement"):TEXT("all vehicles spawn in parking, drive to the dock after arrival and withdraw truck pallets concurrently"));return;}
+   if(Age>(InnerStockFixture?210:330)||InboundPhase==4)Finish(false,TEXT("first unloading wave did not reach the required withdrawal, travel and placement: ")+Notice);
+   return;
+  }
+  if(TestCase==TEXT("ops_inbound_dock_parallel"))
+  {
+   if(InboundPhase==2)
+   {
+    bool AllStaged=true;
+    for(const auto& P:InboundManifest)AllStaged&=Inventory.Loads[P.Load].Slot==P.Stage;
+    const bool Parallel=PeakDockWithdraw==DockLanes.Num();
+    Finish(AllStaged&&Parallel,AllStaged&&Parallel?TEXT("all pallets staged and three vehicles measured withdrawing from the truck together"):TEXT("staging or concurrent withdrawal evidence missing"));return;
+   }
+   if(Age>1300||InboundPhase==4)Finish(false,InboundState()+TEXT(": ")+Notice);
+   return;
+  }
+  if(InboundPhase==3){Finish(TaskBoard.Tasks.Num()==2*InboundManifest.Num(),TEXT("physical truck unloads, staging barrier and the three indoor storage tiers"));return;}
+  if(Age>4800||InboundPhase==4)Finish(false,InboundState()+TEXT(": ")+Notice);
+  return;
+ }
+ if(TestCase==TEXT("ops_inbound_racks")||StagingExitOnly)
+ {
+  if(InboundPhase==0&&Age>3)
+  {
+   bool Ready=true;
+   for(const auto& P:InboundManifest)Ready&=Inventory.Loads[P.Load].Slot==P.Stage;
+   if(Ready)QueueInboundStorage();
+  }
+  for(const auto& T:TaskBoard.Tasks)if(T.RecoveryRequired){Finish(false,T.Load+TEXT(": ")+T.Phase+TEXT(" ")+T.Reason);return;}
+  if(StagingExitOnly)
+  {
+   MeasureLoadedCruise();
+   for(AStabilityLab* Vehicle:Vehicles)
+   {
+    const auto* J=Job(Vehicle->VehicleId);if(!J||!J->Carrying||!J->PickupReceipt||!J->Travelling())continue;
+    const auto& Drive=Vehicle->DriveSensors->Model;
+    if(TestLoadedCruiseS>=1.&&Drive.Localized&&Vehicle->TimeS-Drive.LastMatchS<1.5&&Drive.MapPose(Vehicle->TimeS).X>StagingExit.X+.35)
+    {Finish(true,TEXT("physical pallet exits staging and travels at or above 5 km/h for at least one second"));return;}
+   }
+   if(Age>210||InboundPhase==4)Finish(false,TEXT("staging aisle exit timeout: ")+Notice);
+   return;
+  }
+  if(InboundPhase==3){Finish(TaskBoard.Tasks.Num()==InboundManifest.Num(),TEXT("measured staging pickup and placement at the three receiving tiers"));return;}
+  if(Age>4200||InboundPhase==4)Finish(false,InboundState()+TEXT(": ")+Notice);
+  return;
+ }
+ const bool PickupOnly=TestCase==TEXT("ops_pickup_continuity");
+ if(PickupOnly||TestCase==TEXT("ops_outdoor_dispatch"))
  {
   if(TestStage==0&&Age>3){QueueAll();TestStage=1;}
   int Assigned=0,Moved=0,Picked=0,Deposited=0;
@@ -21,8 +103,11 @@ void ACampusOperations::OperationsValidation(float Dt)
    Picked+=J&&J->PickupReceipt;Deposited+=J&&J->DropoffReceipt;
    if(J&&J->Held()){Finish(false,T.Vehicle+TEXT(": ")+J->Reason);return;}
   }
-  if(PeakMoving==3&&Moved==3&&Picked==3&&Deposited==3){Finish(true,TEXT("three default vehicles move concurrently and all three transfer their outdoor pickup to indoor shelving"));return;}
-  if(Age>360)Finish(false,FString::Printf(TEXT("outdoor dispatch timeout: assigned=%d moved=%d picked=%d deposited=%d peak=%d"),Assigned,Moved,Picked,Deposited,PeakMoving));
+  if(PeakMoving==3&&Moved==3&&Picked==3&&(PickupOnly||Deposited==3))
+  {
+   Finish(true,PickupOnly?TEXT("three default outdoor pickups obtained physical insertion and load-transfer receipts"):TEXT("three default vehicles move concurrently and all three transfer their outdoor pickup to indoor shelving"));return;
+  }
+  if(Age>(PickupOnly?120:360))Finish(false,FString::Printf(TEXT("outdoor dispatch timeout: assigned=%d moved=%d picked=%d deposited=%d peak=%d"),Assigned,Moved,Picked,Deposited,PeakMoving));
   return;
  }
  if(TestStage==0&&Age>3)

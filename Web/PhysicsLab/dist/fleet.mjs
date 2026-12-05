@@ -18,7 +18,7 @@ export function fleetPanel(frame,selected,live=true){
  const f=frame?.fleet;if(!f)return '<p>창고 다중 차량 데이터 수신 대기. 기존 단일 차량 세션은 아래 패널에 표시합니다.</p>';
  const colors=['#087e8b','#c7522a','#8b5fbf','#137547','#ac6500','#4159b5'];
  let svg='<rect x="0" y="0" width="100" height="50" fill="#eef4f5" stroke="#677e89" stroke-width=".2"/><rect x="-40" y="0" width="40" height="50" fill="#dce4e8"/>';
- svg+=f.slots.filter(s=>s.center_m[2]<1).map(s=>`<rect x="${s.center_m[0]-.55}" y="${s.center_m[1]-.55}" width="1.1" height="1.1" fill="${s.blocked?'#ac3540':s.pallet_id?'#a17b51':s.reserved_by?'#dc992b':'#bcc9cb'}"/>`).join('');
+ svg+=f.slots.filter(s=>s.kind==='truck'||s.kind==='staging'||(s.tier??1)===1).map(s=>`<rect x="${s.center_m[0]-.55}" y="${s.center_m[1]-.55}" width="1.1" height="1.1" fill="${s.blocked?'#ac3540':s.pallet_id?'#a17b51':s.reserved_by?'#dc992b':s.kind==='truck'?'#4b7184':s.kind==='staging'?'#e8c791':'#bcc9cb'}"><title>${esc(s.id)}</title></rect>`).join('');
  for(const c of f.traffic_claims)for(const b of c.bounds_m??[])svg+=`<rect x="${b[0]}" y="${b[1]}" width="${b[2]-b[0]}" height="${b[3]-b[1]}" fill="none" stroke="${c.quarantined?'#ac3540':'#8aaeb4'}" stroke-dasharray=".5 .5" stroke-width=".12"><title>${esc(c.owner)} · ${c.quarantined?'격리':'예약'}</title></rect>`;
  for(const c of f.task_board?.energy?.chargers??[])svg+=`<rect x="${c.position_m[0]-1}" y="${c.position_m[1]-1}" width="2" height="2" fill="${c.owner?'#dc992b':'#b1d7ba'}"><title>${esc(c.id)} · ${esc(c.owner||'충전 위치')}</title></rect>`;
  const cards=f.vehicles.map((v,i)=>{

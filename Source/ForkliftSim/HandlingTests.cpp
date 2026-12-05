@@ -53,6 +53,34 @@ bool FHandlingAnchorGate::RunTest(const FString&)
  TestTrue(TEXT("Small measured repeat innovation accepted"),PalletPerception::ConsistentAnchor(FVector(2,.1,.13),FVector(2.005,.102,.135),0,.005));TestFalse(TEXT("Lower crossboard cannot replace opening roof"),PalletPerception::ConsistentAnchor(FVector(2,.1,.1),FVector(2,.1,.13),0,0));TestFalse(TEXT("Displaced object cannot refresh same static track"),PalletPerception::ConsistentAnchor(FVector(2,.2,.13),FVector(2,.1,.13),0,0));return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHandlingInsertionStability,"ForkliftSim.Handling.InsertionHeightAndTerminalBrake",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FHandlingInsertionStability::RunTest(const FString&)
+{
+    constexpr double Clearance=.020;
+    TestTrue(TEXT("Tight entry accepts the in-range encoder sample"),PalletPerception::WithinOpeningHeight(-.0144,Clearance,false));
+    TestFalse(TEXT("New alignment rejects the out-of-range sample"),PalletPerception::WithinOpeningHeight(-.0154,Clearance,false));
+    TestTrue(TEXT("Same locked insertion tolerates a 1 mm boundary crossing"),PalletPerception::WithinOpeningHeight(-.0154,Clearance,true));
+    TestFalse(TEXT("Continued insertion still requires measured physical clearance"),PalletPerception::WithinOpeningHeight(-.018,Clearance,true));
+
+    auto Input=Healthy();
+    Handling::FModel Model;
+    Model.Start(Input,Handling::ERequest::PickGround);
+    Model.Transition(TEXT("insert"),Input.Now);
+    Input.Full=true;
+    Input.Depth[0]=Input.Depth[1]=1.076;
+    Model.Step(Input);
+    TestTrue(TEXT("Verified full depth begins a stationary settle"),Model.Brake&&Model.Velocity.IsZero());
+    for(int K=0;K<24;++K)
+    {
+        Input.Depth[0]=Input.Depth[1]=K%2?1.076:1.073;
+        Input.Now+=Input.Dt;Input.PerceptionStamp=Input.Now;
+        Model.Step(Input);
+        TestTrue(TEXT("Millimetre depth noise never pulses forward during settle"),Model.Brake&&Model.Velocity.IsZero());
+    }
+    TestEqual(TEXT("Continuous settled full insertion authorizes lift"),Model.State,FString(TEXT("pick_lift")));
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHandlingTrackRecovery,"ForkliftSim.Handling.LockedTrackRecovery",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FHandlingTrackRecovery::RunTest(const FString&)
 {
@@ -100,6 +128,19 @@ bool FHandlingTrackRecovery::RunTest(const FString&)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHandlingStationWithdraw,"ForkliftSim.Handling.WithdrawalUsesStationaryPalletFootprint",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FHandlingStationWithdraw::RunTest(const FString&)
+{
+    Handling::FModel Model;Model.Active=Model.Permit=Model.Place=Model.TransferSeen=true;
+    Model.State=TEXT("place_withdraw");Model.Spec.SurveyRack=true;Model.Spec.WheelFront=.619;
+    Model.Spec.RackX=Model.Spec.RackY=0.;
+    Model.Last.Healthy=true;Model.Last.Pose={-2.3434,-.0015,.0004};
+    TestTrue(TEXT("The supported pallet stays permitted as the vehicle backs away"),Model.TargetPoint({2.0196,-.4269}));
+    TestFalse(TEXT("A point beside the pallet still blocks travel"),Model.TargetPoint({2.0196,-.75}));
+    Model.Last.Pose.X=-.50;
+    TestFalse(TEXT("A point inside the wheel stopping envelope is never permitted"),Model.TargetPoint({.55,0.}));
+    return true;
+}
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHandlingRackHeight,"ForkliftSim.Handling.RechecksRackHeightOnlyBeforeEntry",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FHandlingRackHeight::RunTest(const FString&)
 {
@@ -116,6 +157,13 @@ bool FHandlingRackHeight::RunTest(const FString&)
     Input.Height=.349;Input.Z=-.001;Input.Aligned=true;
     for(int K=0;K<25;++K)StepFresh();
     TestTrue(TEXT("Settled fresh measurements permit insertion after correction"),!Model.Faulted&&Model.HeightRecheckSince<0&&Model.Velocity.X>0);
+    Model.Spec.BeamLeft=-.75;Model.Spec.BeamRight=2.25;Model.Last.Pose={-2.345,-.014,.005};
+    Model.Last.Depth[0]=Model.Last.Depth[1]=.102;Model.Last.Z=-.015;Model.Last.Height=.360;
+    Model.VerifiedRackHeightM=.358;
+    TestTrue(TEXT("Verified lift height retains the narrow shelf beam permission through vision jitter"),Model.TargetPoint({1.648,-.620}));
+    TestFalse(TEXT("Shelf upright stays outside permitted beam geometry"),Model.TargetPoint({1.648,-.72}));
+    Model.Last.Height=.352;
+    TestFalse(TEXT("Dropping below verified shelf clearance revokes beam permission"),Model.TargetPoint({1.648,-.620}));
     Input.Presence[0]=true;StepFresh();
     Input.Presence[0]=false;Input.Z=-.022;Input.Aligned=false;StepFresh();
     TestTrue(TEXT("Possible previous entry prohibits later height correction even if depth drops"),Model.Brake&&Model.HeightRechecks==1);
