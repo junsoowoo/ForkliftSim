@@ -44,7 +44,7 @@ namespace PalletPerception
 struct FPalletPerceptionRig
 {
     PalletPerception::FSpec Spec;PalletPerception::FDetection Detection;PalletPerception::FDecision Decision;
-    DepthCamera::FFrame LastFrame;uint64 LastSequence=0;bool Tracked=false,Aligned=false,SignalsFresh=false,CameraEnabled=false,RangeFused=false,TerminalRanges=false,TerminalLocked=false;double TerminalUntil=-1;
+    DepthCamera::FFrame LastFrame;uint64 LastSequence=0;bool Tracked=false,Aligned=false,SignalsFresh=false,CameraEnabled=false,RangeFused=false,TerminalRanges=false,TerminalLocked=false,TerminalEvidence=false;double TerminalUntil=-1;
     double NextDetectionS=0;
     int TrackedSearches=0,WholeFrameSearches=0;
     double Depth[2]={},OffsetY=0,OffsetZ=0,YawError=0,UncertaintyM=0,NextCsvS=0,NextFlushS=0;

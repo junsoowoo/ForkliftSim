@@ -30,7 +30,7 @@ namespace
     struct FCameraPacket
     {
         uint64 Sequence=0;double CaptureS=0,DeliveryS=0,ForkHeightM=0,ExpectedZ=0,IdealCenterZ=0;
-        FTransform Pose;TArray<float> DepthM,RangeM;TArray<uint8> Validity;TArray<FColor> RGB,Preview;
+        FTransform Pose;TArray<float> DepthM,RangeM;TArray<uint8> Validity,RawRgbd;
         int Counts[5]={};
     };
     struct FCameraChannel
@@ -40,14 +40,14 @@ namespace
         TArray<uint8> RawPixels;TArray<double> RayFactors;
         TWeakObjectPtr<USceneCaptureComponent2D> Capture;TWeakObjectPtr<UTextureRenderTarget2D> Target;TWeakObjectPtr<AStaticMeshActor> Fixture;
         TUniquePtr<FRHIGPUTextureReadback> Readback;TSharedPtr<FCameraPacket> Pending,Latest;FRandomStream Random;
-        uint64 Sequence=0;double NextS=0;int Skipped=0,ValidChecks=0,NearChecks=0,FarChecks=0,Failures=0;double MaxErrorM=0;
+        uint64 Sequence=0,PreviewSequence=0;double NextS=0;int Skipped=0,ValidChecks=0,NearChecks=0,FarChecks=0,Failures=0;double MaxErrorM=0;
     };
     using FChannelPtr=TSharedPtr<FCameraChannel,ESPMode::ThreadSafe>;
     struct FPixelUpload { FUpdateTextureRegion2D Region;TArray<FColor> Pixels; };
-    void Upload(UTexture2D* Image,const TArray<FColor>& Pixels,int W,int H)
+    void Upload(UTexture2D* Image,TArray<FColor>&& Pixels,int W,int H)
     {
         if(!Image)return;
-        auto Data=MakeShared<FPixelUpload,ESPMode::ThreadSafe>();Data->Region=FUpdateTextureRegion2D(0,0,0,0,W,H);Data->Pixels=Pixels;
+        auto Data=MakeShared<FPixelUpload,ESPMode::ThreadSafe>();Data->Region=FUpdateTextureRegion2D(0,0,0,0,W,H);Data->Pixels=MoveTemp(Pixels);
         Image->UpdateTextureRegions(0,1,&Data->Region,W*4,4,reinterpret_cast<uint8*>(Data->Pixels.GetData()),[Data](uint8*,const FUpdateTextureRegion2D*){});
     }
     UTexture2D* Image(const DepthCamera::FSpec& S,bool Depth)
@@ -55,12 +55,12 @@ namespace
         auto* T=UTexture2D::CreateTransient(S.Width,S.Height,PF_B8G8R8A8);
         T->SRGB=true;T->NeverStream=true;T->Filter=Depth?TF_Nearest:TF_Bilinear;T->UpdateResource();return T;
     }
-    FColor Preview(const DepthCamera::FSample& P,const DepthCamera::FSpec& S)
+    FColor Preview(DepthCamera::EValidity Validity,double RangeM,const DepthCamera::FSpec& S)
     {
-        if(P.Validity==DepthCamera::EValidity::TooClose)return FColor(210,30,200);
-        if(P.Validity==DepthCamera::EValidity::Dropout)return FColor(65,65,65);
-        if(P.Validity!=DepthCamera::EValidity::Valid)return FColor(8,12,20);
-        const double T=1-FMath::Clamp((P.RangeM-S.MinM)/(S.MaxM-S.MinM),0.,1.);
+        if(Validity==DepthCamera::EValidity::TooClose)return FColor(210,30,200);
+        if(Validity==DepthCamera::EValidity::Dropout)return FColor(65,65,65);
+        if(Validity!=DepthCamera::EValidity::Valid)return FColor(8,12,20);
+        const double T=1-FMath::Clamp((RangeM-S.MinM)/(S.MaxM-S.MinM),0.,1.);
         auto C=[](double V){return uint8(255*FMath::Clamp(V,0.,1.));};
         return FColor(C(1.5-FMath::Abs(4*T-3)),C(1.5-FMath::Abs(4*T-2)),C(1.5-FMath::Abs(4*T-1)));
     }
@@ -170,8 +170,7 @@ namespace
             if(C->CopyFailed.Load()){C->Pending.Reset();++C->Skipped;return;}
             const int RowPitch=C->Spec.Width;const void* Data=C->RawPixels.GetData();
             const auto& S=C->Spec;auto& P=*C->Pending;
-            const int Count=S.Width*S.Height;P.DepthM.SetNumZeroed(Count);P.RangeM.SetNumZeroed(Count);P.Validity.SetNum(Count);P.Preview.SetNum(Count);
-            if(C->bRGBD)P.RGB.SetNum(Count);
+            const int Count=S.Width*S.Height;P.DepthM.SetNumUninitialized(Count);P.RangeM.SetNumUninitialized(Count);P.Validity.SetNumUninitialized(Count);
             for(int Y=0;Y<S.Height;++Y)for(int X=0;X<S.Width;++X)
             {
                 const int I=Y*S.Width+X,Source=Y*RowPitch+X;
@@ -179,8 +178,8 @@ namespace
                 if(I==S.Width/2+S.Width*(S.Height/2))P.IdealCenterZ=Z*.01;
                 const auto Sample=DepthCamera::Measure(Z,C->RayFactors[I],S,C->Random);
                 P.DepthM[I]=Sample.DepthM;P.RangeM[I]=Sample.RangeM;P.Validity[I]=static_cast<uint8>(Sample.Validity);++P.Counts[P.Validity[I]];
-                P.Preview[I]=Preview(Sample,S);if(C->bRGBD)P.RGB[I]=Color(static_cast<const FFloat16Color*>(Data)[Source]);
             }
+            if(C->bRGBD)P.RawRgbd=MoveTemp(C->RawPixels);
             C->bDecoded=true;
         }
         if(C->bDecoded && C->Pending && Lab.TimeS>=C->Pending->CaptureS+C->Spec.LatencyS)
@@ -188,8 +187,25 @@ namespace
             C->bDecoded=false;
             if(Lab.TimeS-C->Pending->CaptureS>.75){C->Pending.Reset();++C->Skipped;return;}
             C->Pending->DeliveryS=Lab.TimeS;Validate(*C,*C->Pending);C->Latest=MoveTemp(C->Pending);
-            Upload(C->bRGBD?Lab.RearDepthImage.Get():Lab.FrontDepthImage.Get(),C->Latest->Preview,C->Spec.Width,C->Spec.Height);
-            if(C->bRGBD)Upload(Lab.RearColorImage,C->Latest->RGB,C->Spec.Width,C->Spec.Height);
+        }
+        if(C->Latest&&Lab.bCameraViews&&(!Lab.bCampusVehicle||Lab.bCampusSelected)&&C->PreviewSequence!=C->Latest->Sequence)
+        {
+            const auto& P=*C->Latest;
+            const auto& S=C->Spec;
+            C->PreviewSequence=P.Sequence;
+            TArray<FColor> DepthPreview;
+            DepthPreview.SetNumUninitialized(P.Validity.Num());
+            for(int I=0;I<P.Validity.Num();++I)
+                DepthPreview[I]=Preview(static_cast<DepthCamera::EValidity>(P.Validity[I]),P.RangeM[I],S);
+            Upload(C->bRGBD?Lab.RearDepthImage.Get():Lab.FrontDepthImage.Get(),MoveTemp(DepthPreview),S.Width,S.Height);
+            if(C->bRGBD)
+            {
+                const auto* Pixels=reinterpret_cast<const FFloat16Color*>(P.RawRgbd.GetData());
+                TArray<FColor> RgbPreview;
+                RgbPreview.SetNumUninitialized(P.Validity.Num());
+                for(int I=0;I<P.Validity.Num();++I)RgbPreview[I]=Color(Pixels[I]);
+                Upload(Lab.RearColorImage,MoveTemp(RgbPreview),S.Width,S.Height);
+            }
         }
         // Copy next tick, after the preceding deferred capture was enqueued.
         // Never ReadPixels / FlushRenderingCommands or wait for the GPU here.

@@ -3,6 +3,7 @@
 class UWorld;class UInputComponent;
 namespace SimulationPlayback
 {
+ inline constexpr double CampusRealtimeStepS=.060;
  inline bool Valid(double Rate){return FMath::IsFinite(Rate)&&((Rate>=.1&&Rate<=1)||Rate==2||Rate==4);}
  // Unreal multiplies its undilated frame clamp by time dilation. Compensate
  // for fast playback so physics, controllers, sensors and leases share time.

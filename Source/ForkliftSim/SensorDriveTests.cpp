@@ -37,6 +37,50 @@ bool FDriveHistory::RunTest(const FString&)
     SensorDrive::FModel M;M.History={{1,{0,0,3.13}},{2,{1,0,-3.13}}};SensorDrive::FPose P;TestTrue(TEXT("Delayed scan time interpolates"),M.At(1.5,P));TestTrue(TEXT("Translation and wrapped yaw interpolate correctly"),FMath::Abs(P.X-.5)<1e-9&&FMath::Abs(FMath::Abs(P.Yaw)-UE_DOUBLE_PI)<.001);TestFalse(TEXT("Unavailable old history rejected instead of present pose substitution"),M.At(.5,P));const auto I=SensorDrive::Compose(P,SensorDrive::Inverse(P));TestTrue(TEXT("SE2 inverse consistent with Unreal planar axes"),FVector2D(I.X,I.Y).Size()<1e-9&&FMath::Abs(I.Yaw)<1e-9);return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveScanSynchronization,"ForkliftSim.SensorDrive.LidarWaitsForOdometry",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FDriveScanSynchronization::RunTest(const FString&)
+{
+    FSensorDriveRig Rig;
+    Rig.Model.Ready=true;
+    Rig.Model.History={{1.,{}},{1.092,{}}};
+    LidarSafety::FSensor Lidar;
+    const auto DeliverPair=[&](uint64 Sequence,double Stamp)
+    {
+        for(auto& Channel:Lidar.Channels)
+        {
+            Channel.Have=true;
+            Channel.Last.Sequence=Sequence;
+            Channel.Last.CaptureS=Stamp;
+        }
+    };
+    DeliverPair(1,1.1);
+    TestFalse(TEXT("An 8 ms odometry lag defers the scan pair"),Rig.TakeLocalizationScan(Lidar,1.16).IsSet());
+    DeliverPair(2,1.2);
+    Rig.Model.History.Add({1.15,{}});
+    const auto Pending=Rig.TakeLocalizationScan(Lidar,1.26);
+    TestTrue(TEXT("The original pair is available once bracketed, even after a newer pair arrives"),
+        Pending.IsSet()&&Pending->Front.Sequence==1&&Pending->Rear.Sequence==1);
+    TestFalse(TEXT("The newer pair still needs coverage"),Rig.TakeLocalizationScan(Lidar,1.26).IsSet());
+    Rig.Model.History.Add({1.21,{}});
+    const auto Next=Rig.TakeLocalizationScan(Lidar,1.28);
+    TestTrue(TEXT("The next pair remains available in order"),Next.IsSet()&&Next->Front.Sequence==2);
+    TestFalse(TEXT("An already processed pair is not reused"),Rig.TakeLocalizationScan(Lidar,1.29).IsSet());
+
+    DeliverPair(3,1.3);
+    TestFalse(TEXT("Pair is initially held"),Rig.TakeLocalizationScan(Lidar,1.36).IsSet());
+    Rig.Model.History.Add({1.35,{}});
+    TestFalse(TEXT("A held scan expires at the existing LiDAR freshness limit"),
+        Rig.TakeLocalizationScan(Lidar,1.3+Lidar.Spec.StaleS+.01).IsSet());
+    DeliverPair(4,1.4);
+    TestFalse(TEXT("A fresh scan ahead of the history is held"),Rig.TakeLocalizationScan(Lidar,1.46).IsSet());
+    Rig.Model.Ready=false;
+    TestFalse(TEXT("An unhealthy drive clears the pending pair"),Rig.TakeLocalizationScan(Lidar,1.47).IsSet());
+    Rig.Model.Ready=true;
+    Rig.Model.History.Add({1.41,{}});
+    TestFalse(TEXT("A pre-fault pair is not replayed after recovery"),Rig.TakeLocalizationScan(Lidar,1.48).IsSet());
+    return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDriveGapRecovery,"ForkliftSim.SensorDrive.StationaryFreshMapFixResolvesObservationGap",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
 bool FDriveGapRecovery::RunTest(const FString&)
 {

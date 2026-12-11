@@ -53,22 +53,76 @@ void FSensorDriveRig::Observe(AStabilityLab& Lab,double Dt)
     if(Lab.DynamicsSensors){const auto& C=Lab.DynamicsSensors->Model.Channels[0];In.Valid&=Lab.DynamicsSensors->Model.Usable(0,Lab.TimeS)&&!(C.Last.Clipped&(1<<5));In.Gyro=C.Last.Value[5];In.Capture[4]=C.Last.CaptureS;In.ImuSequence=C.Last.Sequence;}
     const bool WasFault=Model.Faulted;Model.Observe(In);SawFault|=Model.Faulted;SawRecovery|=WasFault&&!Model.Faulted;
 }
+TOptional<FSensorDriveRig::FScanPair> FSensorDriveRig::TakeLocalizationScan(const LidarSafety::FSensor& Lidar,double Now)
+{
+    if(!Model.Ready)
+    {
+        PendingScans.Reset();
+        return {};
+    }
+    if(!PendingScans)
+    {
+        const auto& Front=Lidar.Channels[0].Last;
+        const auto& Rear=Lidar.Channels[1].Last;
+        if(!Lidar.Fresh(0,Now)||!Lidar.Fresh(1,Now)||Front.Sequence<=LastQueuedScanSequence[0]||
+            Rear.Sequence<=LastQueuedScanSequence[1]||FMath::Abs(Front.CaptureS-Rear.CaptureS)>.03)return {};
+        PendingScans.Emplace(FScanPair{Front,Rear});
+        LastQueuedScanSequence[0]=Front.Sequence;
+        LastQueuedScanSequence[1]=Rear.Sequence;
+        PendingScanDeferred=false;
+    }
+
+    const double Earliest=FMath::Min(PendingScans->Front.CaptureS,PendingScans->Rear.CaptureS);
+    const double Latest=FMath::Max(PendingScans->Front.CaptureS,PendingScans->Rear.CaptureS);
+    if(Now-Earliest>Lidar.Spec.StaleS||(!Model.History.IsEmpty()&&Earliest<Model.History[0].Time))
+    {
+        PendingScans.Reset();
+        return {};
+    }
+    // LiDAR can arrive before the oldest contributing encoder/IMU sample reaches its capture time.
+    if(Model.History.IsEmpty()||Latest>Model.History.Last().Time)
+    {
+        if(!PendingScanDeferred)
+        {
+            ++ScanPairsDeferred;
+            PendingScanDeferred=true;
+        }
+        return {};
+    }
+
+    if(PendingScanDeferred)++DeferredScanPairsProcessed;
+    auto Result=MoveTemp(PendingScans);
+    PendingScans.Reset();
+    return Result;
+}
 void FSensorDriveRig::Correct(AStabilityLab& Lab)
 {
     TRACE_CPUPROFILER_EVENT_SCOPE(Forklift_LocalizationCorrect);
-    if(!Lab.VehicleGuard||!Model.Ready)return;const auto& S=Lab.VehicleGuard->Sensor;
-    if(!S.Fresh(0,Lab.TimeS)||!S.Fresh(1,Lab.TimeS)||S.Channels[0].Last.Sequence==Model.LastScanSequence[0]||S.Channels[1].Last.Sequence==Model.LastScanSequence[1])return;
-    const double Stamp=S.Channels[0].Last.CaptureS;if(FMath::Abs(Stamp-S.Channels[1].Last.CaptureS)>.03)return;
+    if(!Lab.VehicleGuard)return;
+    const auto& S=Lab.VehicleGuard->Sensor;
+    const auto Pair=TakeLocalizationScan(S,Lab.TimeS);
+    if(!Pair)return;
+    const double Stamp=Pair->Front.CaptureS;
     TArray<FVector2D> Points;const int Stride=Lab.bCampusVehicle?1:3;
-    for(int I=0;I<2;++I){Model.LastScanSequence[I]=S.Channels[I].Last.Sequence;const auto& C=S.Channels[I].Last;const auto Mount=S.Spec.Mount(I);for(int K=0;K<S.Spec.Rays;K+=Stride)if(C.States[K]==LidarSafety::EReturn::Valid){const double A=S.Spec.Angle(I,K),D=C.Ranges[K];Points.Add(FVector2D(Mount.X+D*FMath::Cos(A),Mount.Y+D*FMath::Sin(A)));}}
+    for(int I=0;I<2;++I)
+    {
+        const auto& Scan=I?Pair->Rear:Pair->Front;
+        const auto Mount=S.Spec.Mount(I);
+        for(int K=0;K<S.Spec.Rays;K+=Stride)if(Scan.States[K]==LidarSafety::EReturn::Valid)
+        {
+            const double A=S.Spec.Angle(I,K),D=Scan.Ranges[K];
+            Points.Add(FVector2D(Mount.X+D*FMath::Cos(A),Mount.Y+D*FMath::Sin(A)));
+        }
+    }
+    bool Matched;
     if(Lab.bCampusVehicle)
     {
         const auto Pose=Model.MapPose(Lab.TimeS);const FVector2D Center(Pose.X,Pose.Y);TArray<SensorDrive::FSegment> Whole=MoveTemp(Model.Map);
         const double Range=Lab.VehicleGuard->Sensor.Spec.MaxM+1;for(const auto& Segment:Whole){const FVector2D A=Segment.A-Center,B=Segment.B-Center;if(FMath::Min(A.X,B.X)<=Range&&FMath::Max(A.X,B.X)>=-Range&&FMath::Min(A.Y,B.Y)<=Range&&FMath::Max(A.Y,B.Y)>=-Range)Model.Map.Add(Segment);}
-        Model.Correct(Points,Stamp,Lab.TimeS);Model.Map=MoveTemp(Whole);
+        Matched=Model.Correct(Points,Stamp,Lab.TimeS);Model.Map=MoveTemp(Whole);
     }
-    else Model.Correct(Points,Stamp,Lab.TimeS);
-    if(Lab.bCampusVehicle&&Model.Registration.Accepted&&Stamp>GroundStamp)
+    else Matched=Model.Correct(Points,Stamp,Lab.TimeS);
+    if(Lab.bCampusVehicle&&Matched&&Stamp>GroundStamp)
     {
         const auto P=Model.Registration.Pose;const double Dt=Stamp-GroundStamp;
         if(GroundStamp>=0&&Dt>.02&&Dt<.5){const FVector2D V((P.X-GroundPose.X)/Dt,(P.Y-GroundPose.Y)/Dt);if(V.Size()<2){GroundVelocityWorld+=(V-GroundVelocityWorld)*FMath::Clamp(Dt/(.12+Dt),0.,1.);GroundValid=true;}else GroundValid=false;}else GroundValid=false;
@@ -124,5 +178,6 @@ TSharedRef<FJsonObject> FSensorDriveRig::Telemetry(double Now) const
     Number(J,TEXT("vx_mps"),M.Velocity.X,Valid);Number(J,TEXT("vy_mps"),M.Velocity.Y,Valid);Number(J,TEXT("yaw_rad_s"),M.Velocity.Z,Valid);Number(J,TEXT("gyro_bias_rad_s"),M.GyroBias,M.Calibrated);
     Number(J,TEXT("odom_x_m"),O.X,Valid);Number(J,TEXT("odom_y_m"),O.Y,Valid);Number(J,TEXT("odom_yaw_rad"),O.Yaw,Valid);Number(J,TEXT("map_x_m"),P.X,Located);Number(J,TEXT("map_y_m"),P.Y,Located);Number(J,TEXT("map_yaw_rad"),P.Yaw,Located);
     Number(J,TEXT("match_age_s"),Now-M.LastMatchS,M.LastMatchS>=0);Number(J,TEXT("match_rms_m"),M.Registration.Rms,M.Registration.Accepted);Number(J,TEXT("match_points"),M.Registration.Points);Number(J,TEXT("unobserved_motion_s"),M.UnobservedS);Number(J,TEXT("command_lease_s"),M.Spec.LeaseS);
+    Number(J,TEXT("lidar_pairs_deferred"),ScanPairsDeferred);Number(J,TEXT("lidar_deferred_pairs_processed"),DeferredScanPairsProcessed);
     TArray<TSharedPtr<FJsonValue>> Torque;for(double T:M.Torque)Torque.Add(MakeShared<FJsonValueNumber>(T));J->SetArrayField(TEXT("torque_commands_nm"),Torque);return J;
 }

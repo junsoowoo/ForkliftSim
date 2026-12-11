@@ -11,6 +11,8 @@
 #include "PhysicsEngine/PhysicsConstraintComponent.h"
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Serialization/JsonSerializer.h"
 
 bool FPayloadSettings::UseCampusGeometry(FString& Error)
@@ -49,6 +51,13 @@ void AStabilityLab::InitializeCampusRig()
     }
     if(ProximitySensors)ProximitySensors->Model.Spec.PresenceApertureM=.04;
     if(VehicleGuard&&!Campus->Validation)VehicleGuard->Sensor.Spec.MaxM=15;
+    if(FParse::Param(FCommandLine::Get(),TEXT("CampusRealtime"))&&!Campus->Validation)
+    {
+        // Spread independent scanners across frames without changing either sample rate.
+        const double Phase=double(FCString::Atoi(*VehicleId.Right(2))-1)/Campus->InitialVehicles;
+        if(VehicleGuard)VehicleGuard->NextScanS=VehicleGuard->ScanPhaseS=Phase/VehicleGuard->Sensor.Spec.Hz;
+        if(ProximitySensors)ProximitySensors->NextCaptureS=ProximitySensors->CapturePhaseS=Phase/ProximitySensors->Model.Spec.Hz;
+    }
     if(Campus&&Campus->BoardEnabled()){if(FMath::Abs(Settings.TyreMu-Campus->ScenarioTyre)>.0001)ChangeFriction(true,Campus->ScenarioTyre-Settings.TyreMu);if(FMath::Abs(Settings.RoadMu-Campus->ScenarioRoad)>.0001)ChangeFriction(false,Campus->ScenarioRoad-Settings.RoadMu);}
     if(Campus)Campus->ConfigureVehicle(*this);
     UE_LOG(LogTemp,Display,TEXT("CAMPUS_VEHICLE id=%s origin=%s yaw=%.1f own_wheels=%d external_load=%s"),*VehicleId,*CampusSpawn.GetLocation().ToString(),CampusSpawn.Rotator().Yaw,Wheels.Num(),*CampusLoadId);

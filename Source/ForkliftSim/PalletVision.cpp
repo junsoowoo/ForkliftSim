@@ -101,8 +101,24 @@ PalletPerception::FDetection PalletPerception::Detect(const DepthCamera::FFrame&
         {
             const double Z=-.34+IZ*.015,Y=-.70+IY*.025;
             auto At=[&](double U,double V){return N*Plane.D+T*(Y+U)+FVector(0,0,Z+V);};
-            int Faces=0;double Errors=0;FVector Observed[3];for(double U:{-Spec.SupportHalfWidth,0.,Spec.SupportHalfWidth}){double E=0;const FVector Pred=At(U,0);if(Image.Probe(Pred,&E)==EProbe::Face){const double OpticalX=Image.Rotation.UnrotateVector(Pred).X;Observed[Faces]=Pred*((OpticalX+E)/OpticalX);++Faces;Errors+=E*E;}}if(Faces<3)continue;
-            ++Best.SupportPass;int Roof=0;for(double U:{-.36,-.18,0.,.18,.36})Roof+=Image.Probe(At(U,Spec.OpeningHeight*.5+.014))==EProbe::Face;if(Roof<4)continue;++Best.RoofPass;
+            int Faces=0;double Errors=0;FVector Observed[3];
+            for(double U:{-Spec.SupportHalfWidth,0.,Spec.SupportHalfWidth})
+            {
+                double E=0;
+                const FVector Pred=At(U,0);
+                if(Image.Probe(Pred,&E)!=EProbe::Face)break;
+                const double OpticalX=Image.Rotation.UnrotateVector(Pred).X;
+                Observed[Faces++]=Pred*((OpticalX+E)/OpticalX);
+                Errors+=E*E;
+            }
+            if(Faces<3)continue;
+            ++Best.SupportPass;int Roof=0,Misses=0;
+            for(double U:{-.36,-.18,0.,.18,.36})
+            {
+                if(Image.Probe(At(U,Spec.OpeningHeight*.5+.014))==EProbe::Face)++Roof;
+                else if(++Misses==2)break;
+            }
+            if(Roof<4)continue;++Best.RoofPass;
             int Far=0,Censored=0;bool Both=true;
             for(int H=0;H<2;++H){int ValidGap=0,CensoredGap=0;for(double U:{-.10,0.,.10})for(double V:{-.025,0.,.025}){const auto R=Image.Probe(At((H?1:-1)*Spec.Spacing*.5+U,V));ValidGap+=R==EProbe::Far;CensoredGap+=R==EProbe::Censored;}Both&=ValidGap>=2&&ValidGap+CensoredGap>=5;Far+=ValidGap;Censored+=CensoredGap;}if(!Both)continue;
             if(Both)++Best.GapPass;

@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Dom/JsonObject.h"
+#include "LidarSafety.h"
 class AStabilityLab;class FArchive;
 namespace SensorDrive
 {
@@ -31,7 +32,7 @@ namespace SensorDrive
         FVector Velocity=FVector::ZeroVector;double Wheel[4]={},Torque[4]={},Integral[4]={},Targets[4]={};
         FVector2D Target=FVector2D::ZeroVector;double YawTarget=0,HeadingTarget=0;
         FPose Odom,MapToOdom;TArray<FHistory> History;
-        bool Localized=false;double LastMatchS=-1;FMatch Registration;uint64 LastScanSequence[2]={};
+        bool Localized=false;double LastMatchS=-1;FMatch Registration;
         TArray<FSegment> Map;FString MapId;
         void Observe(const FInput& In);
         void Control(double Dt,FVector2D Command,double Yaw,bool Hold,double SpeedCap,double YawCap);
@@ -43,7 +44,9 @@ namespace SensorDrive
 }
 struct FSensorDriveRig
 {
+    struct FScanPair { LidarSafety::FScan Front, Rear; };
     SensorDrive::FModel Model;bool AckRequested=false,ActuatorExpired=false;
+    TOptional<FScanPair> TakeLocalizationScan(const LidarSafety::FSensor& Lidar,double Now);
     TUniquePtr<FArchive> Csv;FString CsvPath;double NextCsv=0,NextFlush=0;
     SensorDrive::FPose GroundPose;double GroundStamp=-1;bool GroundValid=false;FVector2D GroundVelocityWorld=FVector2D::ZeroVector;
     bool GroundFresh(double Now) const{return GroundValid&&Now-GroundStamp<.35;}
@@ -55,4 +58,10 @@ struct FSensorDriveRig
     void Observe(AStabilityLab& Lab,double Dt);void Correct(AStabilityLab& Lab);
     void Drive(AStabilityLab& Lab,double Dt,class FContactLoadSampler* Sampler);void Record(AStabilityLab& Lab);
     TSharedRef<FJsonObject> Telemetry(double Now) const;
+
+private:
+    TOptional<FScanPair> PendingScans;
+    uint64 LastQueuedScanSequence[2]={};
+    bool PendingScanDeferred=false;
+    uint64 ScanPairsDeferred=0,DeferredScanPairsProcessed=0;
 };

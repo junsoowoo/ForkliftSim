@@ -12,7 +12,17 @@ void ACampusOperations::OperationsValidation(float Dt)
  if(TestStage==99||!Active())return;auto* V=Active();
  const bool StagingExitOnly=TestCase==TEXT("ops_inbound_staging_exit");
  const bool InnerStockFixture=TestCase==TEXT("ops_inbound_inner_stock");
- auto Finish=[&](bool Pass,const FString& Why){SaveTasks();auto J=TasksTelemetry();J->SetBoolField(TEXT("pass"),Pass);J->SetStringField(TEXT("case"),TestCase);J->SetStringField(TEXT("reason"),Why);J->SetNumberField(TEXT("observed_game_fps"),V->GameFPS());J->SetNumberField(TEXT("sim_wall_ratio"),V->ProgressRatio());
+ auto Finish=[&](bool Pass,const FString& Why){
+ double MaxWorldStep=0,MaxPhysicsStep=0,MaxClockGap=0;
+ for(const AStabilityLab* Vehicle:Vehicles)
+ {
+  const auto& State=Vehicle->ValidationState;
+  MaxWorldStep=FMath::Max(MaxWorldStep,State.MaxGameStepS);
+  MaxPhysicsStep=FMath::Max(MaxPhysicsStep,State.MaxInnerStepS);
+  MaxClockGap=FMath::Max(MaxClockGap,FMath::Abs(Vehicle->TimeS-State.PhysicsSampleS));
+ }
+ SaveTasks();auto J=TasksTelemetry();J->SetBoolField(TEXT("pass"),Pass);J->SetStringField(TEXT("case"),TestCase);J->SetStringField(TEXT("reason"),Why);J->SetNumberField(TEXT("observed_game_fps"),V->GameFPS());J->SetNumberField(TEXT("sim_wall_ratio"),V->ProgressRatio());
+ J->SetNumberField(TEXT("max_world_step_s"),MaxWorldStep);J->SetNumberField(TEXT("max_inner_physics_step_s"),MaxPhysicsStep);J->SetNumberField(TEXT("final_physics_clock_gap_s"),MaxClockGap);
  if(StagingExitOnly||InnerStockFixture){J->SetNumberField(TEXT("peak_loaded_transit_mps"),TestPeakLoadedMps);J->SetNumberField(TEXT("loaded_time_at_or_above_5_kph_s"),TestLoadedCruiseS);}
  J->SetStringField(TEXT("scope"),TEXT("Native physical rigs, actual sensor velocity, integrated motor/pump energy. Initialization-only routing and near-threshold SOC fixtures; no position or task-completion teleport."));FString T;FJsonSerializer::Serialize(J,TJsonWriterFactory<>::Create(&T));const FString Folder=FPaths::ProjectSavedDir()/TEXT("Validation/Operations");IFileManager::Get().MakeDirectory(*Folder,true);FFileHelper::SaveStringToFile(T,*(Folder/(TestCase+TEXT(".json"))),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);UE_LOG(LogTemp,Display,TEXT("OPERATIONS %s case=%s reason=%s"),Pass?TEXT("PASS"):TEXT("FAIL"),*TestCase,*Why);TestStage=99;FGenericPlatformMisc::RequestExitWithStatus(false,Pass?0:1);};
  const bool ParkingOnly=TestCase==TEXT("ops_inbound_parking");

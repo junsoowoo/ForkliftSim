@@ -23,6 +23,7 @@ TSharedPtr<FHandlingRig> FHandlingRig::Create(FString& Error)
 void FHandlingRig::Update(AStabilityLab& L,double Dt)
 {
     Handling::FInput I;I.Now=L.TimeS;I.Dt=Dt;I.Request=Request;Request=Handling::ERequest::None;I.Cancel=Cancel;Cancel=false;
+    static const bool Realtime=FParse::Param(FCommandLine::Get(),TEXT("CampusRealtime"));
     I.Manual=FMath::Abs(L.Throttle)>.01||FMath::Abs(L.Strafe)>.01||FMath::Abs(L.Steering)>.01||FMath::Abs(L.Lift)>.01||L.Brake>0;
     I.Healthy=L.JointSensors&&L.DynamicsSensors&&L.DriveSensors&&L.SensorLift&&L.VehicleGuard&&L.ProximitySensors;
     if(L.JointSensors){I.Healthy&=L.JointSensors->Model.Usable(4,I.Now)&&L.JointSensors->Model.Usable(5,I.Now);I.Height=L.JointSensors->Model.Channels[4].Last.Value;}
@@ -34,13 +35,27 @@ void FHandlingRig::Update(AStabilityLab& L,double Dt)
         for(int K=0;K<4;++K){I.Presence[K]=P.MeasurementValid(K+4,I.Now)&&P.Channels[K+4].Last.Detected;}
         for(int K=0;K<2;++K){I.HeelValid&=P.MeasurementValid(K,I.Now);I.HeelDepth[K]=1.2-P.Spec.ForwardOffsetM-P.Channels[K].Last.RangeM;}
     }
-    if(L.DriveSensors){auto& D=L.DriveSensors->Model;I.Healthy&=D.Ready&&D.UnobservedS<.1;I.Pose=D.MapPose(I.Now);I.Velocity=L.bCampusVehicle?L.DriveSensors->MeasuredVelocity(I.Now):D.Velocity;if(L.bCampusVehicle)I.Healthy&=L.DriveSensors->GroundFresh(I.Now);I.Fault|=D.Faulted;}
+    if(L.DriveSensors)
+    {
+        auto& D=L.DriveSensors->Model;
+        I.Healthy&=D.Ready&&D.UnobservedS<.1;
+        I.Pose=D.MapPose(I.Now);
+        I.Velocity=L.bCampusVehicle?L.DriveSensors->MeasuredVelocity(I.Now):D.Velocity;
+        if(L.bCampusVehicle&&!L.DriveSensors->GroundFresh(I.Now))
+        {
+            I.WaitForGroundVelocity=Realtime&&Model.Spec.TruckPickup&&Model.State==TEXT("pick_withdraw");
+            I.Healthy&=I.WaitForGroundVelocity;
+        }
+        I.Fault|=D.Faulted;
+    }
     if(L.SensorLift){I.Healthy&=L.SensorLift->Model.Armed;I.Fault|=L.SensorLift->Model.Faulted||L.SensorLift->Model.PressureLimited;}
     if(L.VehicleGuard)I.Fault|=L.VehicleGuard->Decision.Faulted||L.VehicleGuard->Decision.Emergency;
     if(L.PalletRecognition)
     {
         const auto& P=*L.PalletRecognition;I.Camera=P.CameraEnabled;I.PerceptionStamp=P.LastFrame.CaptureS;I.Vision=P.Detection.Valid&&P.Detection.Sequence==P.LastSequence&&I.Now-P.Detection.CaptureS<=P.Spec.FrameStaleS;
         I.TargetLocked=P.Locked;I.VisualStamp=P.Detection.Valid?P.Detection.CaptureS:-1.;
+        I.TerminalEvidence=P.TerminalEvidence;
+        I.FrameWithinSensorWindow=Realtime&&I.PerceptionStamp>=0&&I.Now-I.PerceptionStamp<=P.Spec.FrameStaleS;
         I.Measurements=P.SignalsFresh;I.Geometry=(I.Vision||P.Tracked)&&P.Decision.State!=TEXT("supported")&&P.Decision.State!=TEXT("uneven_support");I.Full=P.Decision.ConfirmedFull;I.Aligned=P.Aligned;
         for(int K=0;K<2;++K)I.Depth[K]=P.Depth[K];I.Uncertainty=P.UncertaintyM;I.Y=P.OffsetY;I.Z=P.OffsetZ;
         I.Yaw=P.YawError;

@@ -33,7 +33,7 @@ bool Handling::FModel::Start(const FInput& I,ERequest R)
     }
     else if(I.Load[0]>80||I.Load[1]>80){Reason=TEXT("pickup_requires_empty_forks");return false;}
     Faulted=false;FailedStage.Empty();Active=true;FullSeen=false;TransferSeen=false;StartS=I.Now;StartPose=I.Pose;HeightTarget=I.Height;ReferenceLoad=I.Load[0]+I.Load[1];Receipt=Place;
-    TrackGapSince=-1;TrackRecoveries=0;AlignmentSince=-1;
+    TrackGapSince=-1;GroundVelocityGapSince=-1;TrackRecoveries=0;AlignmentSince=-1;
     HeightRecheckSince=-1;VerifiedRackHeightM=-1;HeightRechecks=0;MayHaveEntered=false;
     Transition(Place?TEXT("place_raise"):TEXT("pick_height"),I.Now);return true;
 }
@@ -57,13 +57,27 @@ void Handling::FModel::Step(const FInput& I)
         if(Near){Velocity=FVector2D::ZeroVector;YawRate=0;Brake=true;}else Brake=false;
         return Stable(Near&&Still,I.Dt);
     };
-    const bool PickupGeometry=I.Camera&&I.Geometry&&I.PerceptionStamp>=0&&I.Now-I.PerceptionStamp<=Spec.Stale;
+    const bool TerminalTrack=State==TEXT("insert")&&I.TerminalEvidence&&I.TargetLocked&&!I.GuardHolding;
+    const bool VisualAlignment=State==TEXT("align")&&I.Vision&&I.FrameWithinSensorWindow;
+    const bool PickupGeometry=I.Camera&&I.Geometry&&I.PerceptionStamp>=0&&
+        (I.Now-I.PerceptionStamp<=Spec.Stale||TerminalTrack||VisualAlignment);
     if(State==TEXT("pick_height"))
     {if(Stable(HeightAt(Tier+.035)&&Still,I.Dt))Transition(TEXT("acquire"),I.Now);}
     else if(State==TEXT("acquire"))
     {if(Stable(PickupGeometry&&I.Vision&&Still,I.Dt))Transition(TEXT("align"),I.Now);}
     else if(State==TEXT("align")||State==TEXT("insert"))
     {
+        if(!PickupGeometry&&I.Camera&&I.Geometry&&I.FrameWithinSensorWindow&&TrackGapSince<0&&HeightRecheckSince<0)
+        {
+            // A delayed frame calls for a hold. Keep the existing lost-target
+            // recovery when geometry is gone or the sensor expires.
+            HeightTarget=I.Height;
+            StableS=0;
+            Reason=TEXT("waiting_for_depth_frame");
+            Permit=I.Measurements&&I.Aligned&&(I.TargetLocked||I.Vision);
+            if(I.Obstacle)Stop(TEXT("non_target_obstacle"));
+            return;
+        }
         if(HeightRecheckSince>=0&&!PickupGeometry)
         {
             // Stay braked at the measured height while the next depth frame is acquired.
@@ -177,6 +191,19 @@ void Handling::FModel::Step(const FInput& I)
         Permit=true;const bool Pick=State==TEXT("pick_withdraw");
         if(Pick&&(I.Load[0]+I.Load[1]<ReferenceLoad*.55)){Stop(TEXT("carried_load_lost"));return;}
         if(!Pick&&I.Load[0]+I.Load[1]>(Spec.SurveyRack?100.:FMath::Max(100.,ReferenceLoad*.15))){Stop(TEXT("load_recontact_during_withdrawal"));return;}
+        if(I.WaitForGroundVelocity)
+        {
+            if(GroundVelocityGapSince<0)GroundVelocityGapSince=I.Now;
+            StableS=0;
+            Reason=TEXT("waiting_for_ground_velocity");
+            if(I.Obstacle||I.Now-GroundVelocityGapSince>.55)Stop(I.Obstacle?TEXT("non_target_obstacle"):TEXT("ground_velocity_reacquire_timeout"));
+            return;
+        }
+        if(GroundVelocityGapSince>=0)
+        {
+            GroundVelocityGapSince=-1;
+            Reason.Empty();
+        }
         const bool LoadedTruckWithdrawal=Pick&&Spec.TruckPickup&&Receipt&&I.HeelValid&&
             FMath::Min(I.HeelDepth[0],I.HeelDepth[1])>.99&&FMath::Abs(I.HeelDepth[0]-I.HeelDepth[1])<.08&&
             FMath::Min(I.Load[0],I.Load[1])>80.&&I.Height>=Tier+.07;

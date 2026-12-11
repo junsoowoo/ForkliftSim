@@ -35,7 +35,7 @@ struct FLidarSafetyRig
 {
     LidarSafety::FSensor Sensor;LidarSafety::FDecision Decision;
     bool AckRequested=false,EstopRequested=false,ShowRays=false;
-    double NextScanS=0,NextCsvS=0,NextFlushS=0;FString CsvPath;TUniquePtr<FArchive> Csv;
+    double NextScanS=0,ScanPhaseS=0,NextCsvS=0,NextFlushS=0;FString CsvPath;TUniquePtr<FArchive> Csv;
     bool SawObstacle=false,SawFault=false,SawRecovered=false;
     bool TestAckSent=false,SawFaultRecovery=false,TestRangePass=false;uint32 TestBits=0;double RecoveryHeightM=0;
     ~FLidarSafetyRig();static TSharedPtr<FLidarSafetyRig> Create(FString& Error);

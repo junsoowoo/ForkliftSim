@@ -28,7 +28,7 @@ void FLidarSafetyRig::Update(AStabilityLab& Lab)
     const double Now=Lab.TimeS;const auto& S=Sensor.Spec;
     if(Now+1e-9>=NextScanS)
     {
-        NextScanS=(FMath::FloorToDouble((Now+1e-9)*S.Hz)+1)/S.Hz;
+        NextScanS=ScanPhaseS+(FMath::FloorToDouble((Now-ScanPhaseS+1e-9)*S.Hz)+1)/S.Hz;
         const FTransform Pose=Lab.Chassis->Body->GetComponentTransform();
         FVector Origins[2];TArray<FVector> Directions;TArray<double> Best;TArray<LidarSafety::EReturn> States;
         Directions.SetNum(S.Rays*2);Best.Init(S.MaxM*100,S.Rays*2);States.Init(LidarSafety::EReturn::NoReturn,S.Rays*2);
@@ -50,17 +50,44 @@ void FLidarSafetyRig::Update(AStabilityLab& Lab)
                 {
                     if(!Actor||VisitedPhysicsBodies.Contains(Actor))return;VisitedPhysicsBodies.Add(Actor);const auto& API=Actor->GetGameThreadAPI();const FTransform BodyPose(API.R(),API.X());FVector LocalOrigins[2]={BodyPose.InverseTransformPositionNoScale(Origins[0]),BodyPose.InverseTransformPositionNoScale(Origins[1])};
                     PhysicsInterfaceTypes::FInlineShapeArray Shapes;FPhysicsInterface::GetAllShapes_AssumedLocked(Actor,Shapes);
-                    FBox BodyBox(ForceInit);for(const auto& Ref:Shapes)if(Ref.Shape->GetSimEnabled()&&!Ref.Shape->GetIsProbe()&&Ref.Shape->GetGeometry()->HasBoundingBox()){const auto A=Ref.Shape->GetGeometry()->BoundingBox();BodyBox+=FBox(FVector(A.Min()),FVector(A.Max()));}
+                    struct FRayShape { const Chaos::FImplicitObject* Geometry; FBox Bounds; };
+                    TArray<FRayShape,TInlineAllocator<16>> RayShapes;
+                    FBox BodyBox(ForceInit);
+                    bool Bounded=true;
+                    for(const auto& Ref:Shapes)
+                    {
+                        const auto* Shape=Ref.Shape;
+                        if(!Shape->GetSimEnabled()||Shape->GetIsProbe())continue;
+                        const auto* Geometry=Shape->GetGeometry();
+                        if(!Geometry)continue;
+                        FBox Bounds(ForceInit);
+                        if(Geometry->HasBoundingBox())
+                        {
+                            const auto LocalBounds=Geometry->BoundingBox();
+                            Bounds=FBox(FVector(LocalBounds.Min()),FVector(LocalBounds.Max())).ExpandBy(.01);
+                            BodyBox+=Bounds;
+                        }
+                        else Bounded=false;
+                        RayShapes.Add({Geometry,Bounds});
+                    }
+                    if(RayShapes.IsEmpty())return;
+                    const double MaxRangeSquared=FMath::Square(S.MaxM*100.);
+                    const bool InRange[2]={
+                        !Bounded||BodyBox.ComputeSquaredDistanceToPoint(LocalOrigins[0])<=MaxRangeSquared,
+                        !Bounded||BodyBox.ComputeSquaredDistanceToPoint(LocalOrigins[1])<=MaxRangeSquared
+                    };
+                    if(!InRange[0]&&!InRange[1])return;
                     for(int N=0;N<Directions.Num();++N)
                     {
-                        if(States[N]==LidarSafety::EReturn::SelfMasked||Best[N]<=UE_SMALL_NUMBER)continue;const FVector Start=LocalOrigins[N/S.Rays],Dir=BodyPose.InverseTransformVectorNoScale(Directions[N]);
-                        if(BodyBox.IsValid&&!FMath::LineBoxIntersection(BodyBox.ExpandBy(.01),Start,Start+Dir*Best[N],Dir*Best[N]))continue;
-                        for(const auto& Ref:Shapes)
+                        if(!InRange[N/S.Rays]||States[N]==LidarSafety::EReturn::SelfMasked||Best[N]<=UE_SMALL_NUMBER)continue;
+                        const FVector Start=LocalOrigins[N/S.Rays],Dir=BodyPose.InverseTransformVectorNoScale(Directions[N]);
+                        if(Bounded&&!FMath::LineBoxIntersection(BodyBox,Start,Start+Dir*Best[N],Dir*Best[N]))continue;
+                        for(const auto& Shape:RayShapes)
                         {
                             if(Best[N]<=UE_SMALL_NUMBER)break;
-                            const auto* Shape=Ref.Shape;if(!Shape->GetSimEnabled()||Shape->GetIsProbe())continue;const auto* G=Shape->GetGeometry();if(!G)continue;
-                            if(G->HasBoundingBox()){const auto A=G->BoundingBox();if(!FMath::LineBoxIntersection(FBox(FVector(A.Min()),FVector(A.Max())).ExpandBy(.01),Start,Start+Dir*Best[N],Dir*Best[N]))continue;}
-                            Chaos::FReal D;Chaos::FVec3 P,Normal;int32 Face;if(G->Raycast(Start,Dir,Best[N],0,D,P,Normal,Face)&&D<=Best[N]){Best[N]=FMath::Max(0.,double(D));States[N]=LidarSafety::EReturn::Valid;}
+                            if(Shape.Bounds.IsValid&&!FMath::LineBoxIntersection(Shape.Bounds,Start,Start+Dir*Best[N],Dir*Best[N]))continue;
+                            Chaos::FReal D;Chaos::FVec3 P,Normal;int32 Face;
+                            if(Shape.Geometry->Raycast(Start,Dir,Best[N],0,D,P,Normal,Face)&&D<=Best[N]){Best[N]=FMath::Max(0.,double(D));States[N]=LidarSafety::EReturn::Valid;}
                         }
                     }
                 });

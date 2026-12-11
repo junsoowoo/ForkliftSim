@@ -46,16 +46,23 @@ void FPalletPerceptionRig::Update(AStabilityLab& Lab)
     // cargo or fabricate fresh geometry when that search is not required.
     if(Loaded||Unilateral||!LocalVision)HaveAnchor=false;
     const bool Enabled=Lab.bCameraViews&&Lab.CameraSensors;CameraEnabled=Enabled;
+    static const bool Realtime=FParse::Param(FCommandLine::Get(),TEXT("CampusRealtime"));
+    static const bool Reference=FParse::Param(FCommandLine::Get(),TEXT("CampusFullFrameDetection"));
+    // The first terminal association still requires a visual anchor. Once
+    // both forks are deep in the same opening, keep capturing depth frames
+    // while the fresh range and presence samples supply the insertion evidence.
+    const bool FollowTerminalRanges=Realtime&&!Reference&&Handling&&Handling->Model.Active&&
+        Handling->Model.State==TEXT("insert")&&TerminalEvidence&&Now<=TerminalUntil;
     if(Enabled&&Lab.CameraSensors->ReadFront(LastFrame,LastSequence))
     {
         LastSequence=LastFrame.Sequence;
         PalletPerception::FDetection Attempt;
         Attempt.Sequence=LastFrame.Sequence;Attempt.CaptureS=LastFrame.CaptureS;Attempt.DeliveryS=LastFrame.DeliveryS;
         const bool Navigating=Lab.MissionControl&&Lab.MissionControl->Model.Navigating();
-        const bool Searched=!Loaded&&!Unilateral&&LocalVision&&((!Lab.bCampusVehicle&&!Navigating)||Now>=NextDetectionS);
+        const bool Searched=!Loaded&&!Unilateral&&LocalVision&&!FollowTerminalRanges&&
+            ((!Lab.bCampusVehicle&&!Navigating)||Now>=NextDetectionS);
         if(Searched)
         {
-            static const bool Reference=FParse::Param(FCommandLine::Get(),TEXT("CampusFullFrameDetection"));
             static const bool Profile=FParse::Param(FCommandLine::Get(),TEXT("MissionProfile"));
             const double Begin=Profile?FPlatformTime::Seconds():0.;
             const FVector2D CameraOffset(Lab.Settings.ForkFaceXM()-.03+Spec.CameraOffsetM.X,Spec.CameraOffsetM.Y);
@@ -75,15 +82,21 @@ void FPalletPerceptionRig::Update(AStabilityLab& Lab)
                 const auto W=OpeningAtCapture(Measured);
                 return PalletPerception::ConsistentAnchor(FVector(W.X,W.Y,Measured.CenterZ+H),LockedPoint,W.Yaw,LockedYaw);
             };
-            // Keep complete-frame acquisition near the terminal handoff so a
-            // region estimate cannot persist into range-only insertion proof.
-            if(!Reference&&Lab.bCampusVehicle&&Locked&&HaveAnchor&&HaveCapture&&HeightValid&&FMath::Max(Depth[0],Depth[1])<.70&&
+            const bool FollowingAlignment=Realtime&&Handling&&Handling->Model.Active&&Handling->Model.State==TEXT("align");
+            const auto AnchorPoint=Locked?LockedPoint:AnchorPlanePoint;
+            const double AnchorHeading=Locked?LockedYaw:AnchorYaw;
+            // Require whole-frame acquisition at the terminal handoff and on
+            // every ambiguous crop. Alignment can reuse its measured anchor.
+            if(!Reference&&Lab.bCampusVehicle&&(Locked||FollowingAlignment)&&HaveAnchor&&HaveCapture&&HeightValid&&
+                FMath::Max(Depth[0],Depth[1])<(Realtime?.90:.70)&&
                 LastFrame.CaptureS>=Detection.CaptureS&&LastFrame.CaptureS-Detection.CaptureS<=Spec.FrameStaleS)
             {
-                const auto Local=SensorDrive::Compose(SensorDrive::Inverse(Capture),{LockedPoint.X,LockedPoint.Y,LockedYaw});
-                const PalletPerception::FSearchHint Hint{FVector(Local.X-CameraOffset.X,Local.Y-CameraOffset.Y,LockedPoint.Z-H),Local.Yaw};
+                const auto Local=SensorDrive::Compose(SensorDrive::Inverse(Capture),{AnchorPoint.X,AnchorPoint.Y,AnchorHeading});
+                const PalletPerception::FSearchHint Hint{FVector(Local.X-CameraOffset.X,Local.Y-CameraOffset.Y,AnchorPoint.Z-H),Local.Yaw};
                 Attempt=PalletPerception::Detect(LastFrame,Spec,&Hint);
-                Attempt.Valid=Attempt.Confidence>=.94&&Attempt.GapEvidence>=14&&Attempt.Rms<.02&&MatchesLocked(Attempt);
+                const auto W=OpeningAtCapture(Attempt);
+                Attempt.Valid=Attempt.Valid&&Attempt.Confidence>=.94&&Attempt.GapEvidence>=14&&Attempt.Rms<.02&&
+                    PalletPerception::ConsistentAnchor(FVector(W.X,W.Y,Attempt.CenterZ+H),AnchorPoint,W.Yaw,AnchorHeading);
                 if(Attempt.Valid)
                 {
                     // A narrowly searched hypothesis must leave margin to the
@@ -195,6 +208,7 @@ void FPalletPerceptionRig::Update(AStabilityLab& Lab)
         for(int I=0;I<2;++I){Associated&=M.MeasurementValid(I,Now);Measured[I]=Spec.ForkLength-M.Spec.ForwardOffsetM-M.Channels[I].Last.RangeM;Associated&=FMath::Abs(Measured[I]-Depth[I])<.08;}
         if(Associated||(TerminalRanges&&CurrentTerminalSamples)){RangeFused=true;for(int I=0;I<2;++I)In.Depth[I]=Depth[I]=TerminalRanges&&CurrentTerminalSamples?Measured[I]:.8*Measured[I]+.2*Depth[I];UncertaintyM=FMath::Min(UncertaintyM,.03+.01*FMath::Abs(Yaw));In.UncertaintyM=UncertaintyM;}
     }
+    TerminalEvidence=Realtime&&TerminalRanges&&CurrentTerminalSamples&&RangeFused&&Tracked&&SignalsFresh&&Aligned;
     In.Alignment=Aligned;In.Fresh=SignalsFresh;Decision.Step(In,Spec);
     if(!Csv||Now<NextCsvS)return;NextCsvS=Now+.05;
     auto Num=[](double V){return FString::Printf(TEXT("%.8f"),V);};auto B=[](bool V){return V?TEXT("1"):TEXT("0");};

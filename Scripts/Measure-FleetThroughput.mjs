@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createWriteStream } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +33,16 @@ const folder = join(root, 'Saved/Validation/Throughput', new Date().toISOString(
 await mkdir(folder, { recursive: true });
 console.log(`Fleet comparison outputs: ${folder}`);
 await writeFile(join(folder, 'workload.json'), JSON.stringify(manifest, null, 2));
+await writeFile(join(folder, 'parking-layout.json'), JSON.stringify(layout.parking, null, 2));
+const sourceFiles = ['Config/WarehouseCampus.json', 'Config/CampusOperations.json', 'Binaries/Win64/UnrealEditor-ForkliftSim.dll'];
+const hashes = await Promise.all(sourceFiles.map(async path => [
+    path, createHash('sha256').update(await readFile(join(root, path))).digest('hex'),
+]));
+await writeFile(join(folder, 'run-settings.json'), JSON.stringify({
+    vehicle_counts: counts, playback: '1x', physics_hz: 480, solver_iterations: 16,
+    rendering: 'offscreen 1280x800, screen percentage 75', traffic_policy: 'section_windows',
+    hashes: Object.fromEntries(hashes), stall_window_sim_s: stallWindow,
+}, null, 2));
 
 async function measure(count) {
     const output = join(folder, String(count));
@@ -46,7 +57,7 @@ async function measure(count) {
         editor = spawn(join(values['engine-root'], 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'), [
             join(root, 'ForkliftSim.uproject'), '/Game/Maps/WarehouseCampus', '-game', '-WarehouseLab',
             `-CampusVehicles=${count}`, '-CampusTraffic=section_windows', '-StabilityLab', '-PayloadLab',
-            '-HydraulicLab', '-Mecanum', '-ReducedMecanum', '-ReducedPhysicsHz=480',
+            '-HydraulicLab', '-Mecanum', '-ReducedMecanum', '-ReducedPhysicsHz=480', '-CampusRealtime',
             '-MecanumPositionIterations=16', '-MecanumVelocityIterations=16', '-CameraViews',
             '-RenderOffscreen', '-dx11', '-windowed', '-ResX=1280', '-ResY=800', '-ForceRes',
             '-unattended', '-nosound', '-nosplash', '-NoAssetRegistryCacheWrite',
@@ -70,16 +81,28 @@ async function measure(count) {
                 if (board.inbound_phase) {
                     const vehicles = fleet.vehicles.map(vehicle => ({ id: vehicle.vehicle_id,
                         job: vehicle.campus_job, handling: vehicle.handling_control?.state,
+                        handling_reason: vehicle.handling_control?.reason,
+                        moving: vehicle.drive_estimator?.localized && vehicle.drive_estimator.map_velocity_fresh &&
+                            Math.hypot(vehicle.drive_estimator.ground_vx_mps, vehicle.drive_estimator.ground_vy_mps) > .05,
+                        groundspeed_mps: vehicle.drive_estimator?.map_velocity_fresh ?
+                            Math.hypot(vehicle.drive_estimator.ground_vx_mps, vehicle.drive_estimator.ground_vy_mps) : null,
                         lidar: vehicle.lidar_safety, localization: {
+                            localized: vehicle.drive_estimator?.localized,
+                            match_age_s: vehicle.drive_estimator?.match_age_s,
+                            match_points: vehicle.drive_estimator?.match_points,
+                            match_rms_m: vehicle.drive_estimator?.match_rms_m,
+                            lidar_pairs_deferred: vehicle.drive_estimator?.lidar_pairs_deferred,
+                            lidar_deferred_pairs_processed: vehicle.drive_estimator?.lidar_deferred_pairs_processed,
                             x_m: vehicle.drive_estimator?.map_x_m, y_m: vehicle.drive_estimator?.map_y_m,
                             yaw_rad: vehicle.drive_estimator?.map_yaw_rad,
                         },
                     }));
                     const previous = last;
                     last = { sim_s: board.sim_s, sent_ms: frame.source.sent_at_ms, game_fps: frame.game_fps,
-                        run_id: board.run_id, kpi: board.kpi, tasks: board.tasks, vehicles,
+                        run_id: board.run_id, kpi: board.kpi, tasks: board.tasks, loads: board.loads, vehicles,
                         waits: fleet.traffic_waits, deadlock: fleet.deadlock_vehicles, energy: board.energy,
-                        peak_moving: board.peak_measured_moving, inbound_phase: board.inbound_phase };
+                        peak_moving: board.peak_measured_moving,
+                        peak_truck_withdraw_moving: board.peak_truck_withdraw_moving, inbound_phase: board.inbound_phase };
                     first ??= last;
                     if (!firstThirty && last.sim_s - first.sim_s >= 30) {
                         const fraction = (first.sim_s + 30 - previous.sim_s) / (last.sim_s - previous.sim_s);
@@ -104,6 +127,12 @@ async function measure(count) {
                             board.loads.some(load => load.id === expected.load && load.slot === expected.storage_slot));
                         if (!verified) throw new Error('Completed batch lacks pickup, dropoff or inventory confirmation');
                         stop = 'all_completed';
+                        break;
+                    }
+                    const unresolved = board.tasks.filter(task => !['completed', 'cancelled', 'interrupted'].includes(task.state));
+                    if (board.inbound_phase === 'recovery_required' || (unresolved.length &&
+                        unresolved.every(task => task.recovery_required && ['failed', 'paused'].includes(task.state)))) {
+                        stop = 'operator_recovery_required';
                         break;
                     }
                     if (board.sim_s - first.sim_s >= limit) { stop = 'simulation_limit'; break; }

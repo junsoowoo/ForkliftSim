@@ -172,7 +172,7 @@ void FProximitySensorRig::Update(AStabilityLab& Lab)
             }
             return T;
         };
-        NextCaptureS=(FMath::FloorToDouble((NowS+1e-9)*Model.Spec.Hz)+1)/Model.Spec.Hz;
+        NextCaptureS=CapturePhaseS+(FMath::FloorToDouble((NowS-CapturePhaseS+1e-9)*Model.Spec.Hz)+1)/Model.Spec.Hz;
         for(int I=0;I<ProximitySensor::Count;++I)
         {
             const auto& Tine=*Lab.Fork->Tines[I%2];if(Tine.Sections.IsEmpty())continue;

@@ -2,7 +2,7 @@
 param(
  [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Label='current',
  [string]$EngineRoot='C:\Program Files\Epic Games\UE_5.6',
- [switch]$Trace,[switch]$SerialPhysics,[switch]$CompareProximity,[switch]$ReferenceProximity,
+ [switch]$Trace,[switch]$SerialPhysics,[switch]$CompareProximity,[switch]$ReferenceProximity,[switch]$CampusRealtime,
  [ValidateRange(640,3840)][int]$Width=1280,[ValidateRange(480,2160)][int]$Height=800,
  [ValidateSet(0,1,2)][int]$IslandParallelMode=2,[ValidateRange(0,12)][int]$IslandMaxWorkers=0
 )
@@ -11,6 +11,7 @@ $folder=Join-Path $root ('Saved/Validation/Optimization/'+$Label)
 New-Item -ItemType Directory -Path $folder -Force|Out-Null
 $log=Join-Path $folder 'runtime.log';$extra=@()
 if($SerialPhysics){$extra+='-SingleThreadedPhysics'}
+if($CampusRealtime){$extra+='-CampusRealtime'}
 if($CompareProximity){$extra+='-ProximityCompareTracing'}
 if($ReferenceProximity){$extra+='-ProximityReferenceTracing'}
 if($Trace){

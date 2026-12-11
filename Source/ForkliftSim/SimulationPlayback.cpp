@@ -5,6 +5,8 @@
 #include "EngineUtils.h"
 #include "GameFramework/WorldSettings.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 namespace
 {
  struct FPacing {float Original=60,Applied=60;};
@@ -23,8 +25,18 @@ namespace
 }
 bool SimulationPlayback::Set(UWorld* World,double Rate)
 {
- if(!World||!Valid(Rate))return false;double Cap=1./30.;
- for(TActorIterator<AStabilityLab> I(World);I;++I)if(I->Settings.bMecanum)Cap=FMath::Min(Cap,I->Settings.Mecanum.MaxControlStepS);
+ if(!World||!Valid(Rate))return false;
+ const bool RealtimeCampus=Rate==1.&&FParse::Param(FCommandLine::Get(),TEXT("CampusRealtime"));
+ TOptional<double> ControlCap;
+ for(TActorIterator<AStabilityLab> I(World);I;++I)if(I->Settings.bMecanum)
+ {
+  const auto& M=I->Settings.Mecanum;
+  // Allow a slow render frame to carry more 480 Hz substeps at normal speed.
+  const double Limit=RealtimeCampus&&I->bCampusVehicle&&M.bReduced&&
+      FMath::IsNearlyEqual(M.MaxControlStepS,1./30.,1e-9)?CampusRealtimeStepS:M.MaxControlStepS;
+  ControlCap=ControlCap.IsSet()?FMath::Min(ControlCap.GetValue(),Limit):Limit;
+ }
+ const double Cap=ControlCap.Get(1./30.);
  auto* Settings=World->GetWorldSettings();Settings->SetTimeDilation(Rate);Settings->MaxUndilatedFrameTime=UndilatedCap(Cap,Rate);
  UpdatePacing(World,Rate,Cap);
  UE_LOG(LogTemp,Display,TEXT("PLAYBACK requested=%.2fx max_world_step=%.9f bounded_physics_and_control=1"),Rate,StepCap(World));return true;

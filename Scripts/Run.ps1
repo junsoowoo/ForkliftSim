@@ -1,7 +1,7 @@
 param([string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.6', [switch]$Editor, [switch]$Drive, [switch]$Stability, [switch]$Payload,
     [ValidateSet('flat','ramp','step','halfstep','split')][string]$Terrain='flat', [switch]$IdealActuators, [switch]$Tyres, [switch]$RigidTyres, [switch]$Hydraulics, [switch]$LegacyLift,
     [ValidateSet('','settle','straight','zero_grip','brake','fork','steering','low_grip','low_tyre','rollover','powered_turn','powered_turn_low','powered_turn_left','powered_turn_start','friction_live','friction_keys','swerve_settle','swerve_straight','swerve_reverse','swerve_strafe','swerve_strafe_left','swerve_spin','swerve_spin_left','swerve_combined','swerve_transition','swerve_zero_grip','swerve_low_grip','swerve_brake','swerve_fork','swerve_friction_keys','swerve_rollover','swerve_load','swerve_coast_none','swerve_coast_rolling','swerve_coast_bearing','swerve_coast_both','swerve_coast_high','swerve_coast_reverse')][string]$Scenario = '',
-    [ValidateRange(0,6)][int]$CampusVehicles=0,[ValidateSet('','section_windows','whole_job')][string]$CampusTraffic='',[string]$CampusScenario='',[ValidateSet('campus','lab','jx2000a')][string]$Map='campus',[switch]$DryRun,[switch]$BalancedRendering,[switch]$SerialPhysics,[switch]$ReducedMecanum,[switch]$CameraViews,[string]$WebTelemetryUrl='',[switch]$Mecanum,[switch]$LegacySwerve,[switch]$DeformableTread,[switch]$CoupledTread,[ValidateSet(0,16,32,48,64)][int]$TreadSegments=0,[switch]$ExplicitPlayback,[ValidateScript({($_ -ge .1 -and $_ -le 1) -or $_ -eq 2 -or $_ -eq 4})][double]$PlaybackRate=0.5,[ValidateSet(0,480,960,1920)][int]$PhysicsHz=0,[ValidateSet(0,16,32,64)][int]$SolverIterations=0)
+    [ValidateRange(0,6)][int]$CampusVehicles=0,[ValidateSet('','section_windows','whole_job')][string]$CampusTraffic='',[string]$CampusScenario='',[ValidateSet('campus','lab','jx2000a')][string]$Map='campus',[switch]$DryRun,[switch]$BalancedRendering,[switch]$SerialPhysics,[switch]$ReducedMecanum,[switch]$CampusRealtime,[switch]$CameraViews,[string]$WebTelemetryUrl='',[switch]$Mecanum,[switch]$LegacySwerve,[switch]$DeformableTread,[switch]$CoupledTread,[ValidateSet(0,16,32,48,64)][int]$TreadSegments=0,[switch]$ExplicitPlayback,[ValidateScript({($_ -ge .1 -and $_ -le 1) -or $_ -eq 2 -or $_ -eq 4})][double]$PlaybackRate=0.5,[ValidateSet(0,480,960,1920)][int]$PhysicsHz=0,[ValidateSet(0,16,32,64)][int]$SolverIterations=0)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 if($CampusScenario) {
@@ -28,6 +28,7 @@ if($Map -eq 'jx2000a') {
 if($CampusScenario){$arguments+='-CampusScenario="'+$experimentPath+'"'}
 if($CampusVehicles){if($CampusVehicles -lt 3 -or $Map -ne 'campus' -or -not $Mecanum){throw 'Campus fleet count requires Mecanum campus and 3 to 6 vehicles.'};$arguments+="-CampusVehicles=$CampusVehicles"}
 if($CampusTraffic){if($Map -ne 'campus' -or -not $Mecanum){throw 'Campus traffic policy requires Mecanum campus.'};$arguments+="-CampusTraffic=$CampusTraffic"}
+if($CampusRealtime){$arguments+='-CampusRealtime'}
 if($Mecanum){$arguments+='-WarehouseLab'}
 if($ReducedMecanum){$arguments+='-ReducedMecanum';if($PhysicsHz){$arguments+="-ReducedPhysicsHz=$PhysicsHz"}}
 if($CameraViews){$arguments+='-CameraViews'}

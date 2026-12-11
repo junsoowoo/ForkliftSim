@@ -60,6 +60,7 @@ $launch.ReducedMecanum=[bool]($launch.Mecanum -and $MecanumModel -eq 'reduced')
 $launch.SerialPhysics=[bool]($launch.Mecanum -and -not $ParallelPhysics)
 if($Map -eq 'campus' -and $launch.ReducedMecanum) {
     if(-not $CampusPrecision){$launch.SerialPhysics=$false}
+    $launch.CampusRealtime=[bool](-not $CampusPrecision -and $PhysicsHz -in 0,480)
     if(-not $PhysicsHz){$launch.PhysicsHz=if($CampusPrecision){960}else{480}}
     $launch.SolverIterations=if($CampusPrecision){32}else{16}
 }

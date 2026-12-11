@@ -24,14 +24,14 @@ namespace Handling
         SensorDrive::FPose Pose;FVector Velocity=FVector::ZeroVector;
         bool Measurements=false,Healthy=false,Camera=false,Geometry=false,Vision=false,Full=false,Aligned=false,Presence[4]={},HeelValid=false;
         bool Fault=false,Obstacle=false,Manual=false,Cancel=false;ERequest Request=ERequest::None;
-        bool TargetLocked=false,GuardHolding=false;
+        bool TargetLocked=false,GuardHolding=false,TerminalEvidence=false,FrameWithinSensorWindow=false,WaitForGroundVelocity=false;
         double VisualStamp=-1;
     };
     struct FModel
     {
         FSpec Spec;FString State=TEXT("idle"),Reason,FailedStage;bool Active=false,Faulted=false,Place=false,Receipt=false,FullSeen=false,TransferSeen=false;
         double StartS=0,StageS=0,StableS=0,Tier=0,HeightTarget=0,ReferenceLoad=0,VisionLostS=-1,AlignmentSince=-1,InsertionHeight=0;
-        double TrackGapSince=-1;
+        double TrackGapSince=-1,GroundVelocityGapSince=-1;
         int TrackRecoveries=0;
         double HeightRecheckSince=-1,HeightRecheckStartM=0,VerifiedRackHeightM=-1;
         int HeightRechecks=0;

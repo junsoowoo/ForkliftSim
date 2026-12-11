@@ -136,10 +136,9 @@ void AStabilityLab::BeginPlay()
         // Limit the WORLD delta, before both physics and controllers consume it.
         // When rendering cannot keep up this is honest slow playback, never a
         // large controller step paired with a truncated physics step.
-        GetWorld()->GetWorldSettings()->MaxUndilatedFrameTime=SimulationPlayback::UndilatedCap(Settings.Mecanum.MaxControlStepS,Rate);
         BasePhysicsStepS=SelectedPhysicsStepS=SmallestPhysicsStepS=UPhysicsSettings::Get()->MaxSubstepDeltaTime;
         SmallestObservedPhysicsStepS=BasePhysicsStepS;
-        UE_LOG(LogTemp,Display,TEXT("MECANUM_CLOCK max_world_step_s=%.9f slow_frames=bounded_simulation_time"),Settings.Mecanum.MaxControlStepS);
+        UE_LOG(LogTemp,Display,TEXT("MECANUM_CLOCK max_world_step_s=%.9f slow_frames=bounded_simulation_time"),SimulationPlayback::StepCap(GetWorld()));
     }
     if(Settings.bSwerve)
     {

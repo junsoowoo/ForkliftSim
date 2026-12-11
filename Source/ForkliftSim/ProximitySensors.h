@@ -50,7 +50,7 @@ namespace ProximitySensor
 struct FProximitySensorRig
 {
     ProximitySensor::FModel Model;TArray<TWeakObjectPtr<UPrimitiveComponent>> Bodies;
-    TUniquePtr<FArchive> Csv;FString CsvPath;double NextCaptureS=0,NextCsvS=0,NextFlushS=0;
+    TUniquePtr<FArchive> Csv;FString CsvPath;double NextCaptureS=0,CapturePhaseS=0,NextCsvS=0,NextFlushS=0;
     bool ShowRays=false,Validated=false;
     ~FProximitySensorRig();
     static TSharedPtr<FProximitySensorRig> Create(FString& Error);
